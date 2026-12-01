@@ -24,6 +24,10 @@ export interface DashboardShellProps {
   /** Chang dau cua breadcrumb (vd. "Quan tri" -> /admin/dashboard). */
   root: { label: string; href: string };
   labels: { toggle: string; logout: string; editing: string };
+  /** So moi canh tung muc menu, theo href (vd. chuong quan tri). */
+  badges?: Record<string, number>;
+  /** Noi dung sat phai thanh dau trang (vd. chuong thong bao). */
+  headerEnd?: ReactNode;
   children: ReactNode;
 }
 
@@ -55,6 +59,8 @@ export default function DashboardShell({
   onLogout,
   root,
   labels,
+  badges,
+  headerEnd,
   children,
 }: DashboardShellProps) {
   const [collapsed, setCollapsed] = useState(() => {
@@ -172,6 +178,7 @@ export default function DashboardShell({
     }
 
     const active = isItemActive(item, pathname);
+    const badge = badges?.[item.href] ?? 0;
     return (
       <li key={item.label}>
         <Link
@@ -182,6 +189,11 @@ export default function DashboardShell({
         >
           <Icon size={16} aria-hidden />
           <span className={styles.itemLabel}>{item.label}</span>
+          {badge > 0 && (
+            <span className={styles.badge} aria-label={`${badge} mới`}>
+              {badge > 99 ? "99+" : badge}
+            </span>
+          )}
         </Link>
       </li>
     );
@@ -282,6 +294,7 @@ export default function DashboardShell({
               })}
             </ol>
           </nav>
+          {headerEnd && <div className={styles.headerEnd}>{headerEnd}</div>}
         </header>
 
         <main className={styles.main}>{children}</main>

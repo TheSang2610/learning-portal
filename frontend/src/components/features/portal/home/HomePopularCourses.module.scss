@@ -270,7 +270,7 @@
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-blue-600);
+      color: var(--brand);
     }
   }
 }
@@ -338,7 +338,7 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-blue-100);
+      border-color: var(--brand-line);
       --tw-shadow:
         0 4px 6px -1px var(--tw-shadow-color, #0000001a),
         0 2px 4px -2px var(--tw-shadow-color, #0000001a);
@@ -508,7 +508,7 @@
 
   @media (hover: hover) {
     &:is(:where(:global(.group)):hover *) {
-      color: var(--color-blue-600);
+      color: var(--brand);
     }
   }
 }

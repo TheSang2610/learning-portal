@@ -149,7 +149,7 @@
     &:hover {
       --tw-translate-y: calc(var(--spacing) * -0.5);
       translate: var(--tw-translate-x) var(--tw-translate-y);
-      border-color: var(--color-blue-200);
+      border-color: var(--brand-line);
       --tw-shadow: 0 8px 24px -12px var(--tw-shadow-color, #0056d259);
       box-shadow:
         var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow),
@@ -208,7 +208,7 @@
 
   @media (hover: hover) {
     &:is(:where(:global(.group)):hover *) {
-      background-color: var(--color-blue-600);
+      background-color: var(--brand-active);
       color: var(--color-white);
     }
   }
@@ -272,7 +272,7 @@
       --tw-translate-x: calc(var(--spacing) * 0.5);
       translate: var(--tw-translate-x) var(--tw-translate-y);
       --tw-translate-y: calc(var(--spacing) * -0.5);
-      color: var(--color-blue-600);
+      color: var(--brand);
     }
   }
 }

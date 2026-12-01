@@ -1,0 +1,323 @@
+// Thanh dau trang chi tiet tai lieu (DocumentToolbar.tsx) - bo cuc kieu
+// Studocu: tieu de, hang thong tin, hang nut; dinh ngay duoi header co dinh
+// cua trang (cao --site-header-h, xem layout/Header.tsx).
+
+$text: #2f3e4e;
+$text-sub: #4c5966;
+$line: #e6ebef;
+$green: #2cc302;
+
+.placeholder {
+  // Chieu cao do tu thanh luc mo (--cao, xem DocumentToolbar.tsx); gia tri mac
+  // dinh chi dung cho khung hinh dau tien truoc khi do xong.
+  height: var(--cao, 176px);
+
+  @media (max-width: 768px) {
+    height: var(--cao, 260px);
+  }
+}
+
+.bar {
+  position: fixed;
+  top: var(--site-header-h, 104px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  border-bottom: 1px solid $line;
+  background-color: #fff;
+  box-shadow: 0 2px 6px rgb(15 23 42 / 0.04);
+}
+
+.inner {
+  margin-inline: auto;
+  max-width: 1280px;
+  padding: calc(var(--spacing) * 5) calc(var(--spacing) * 8) calc(var(--spacing) * 4);
+  transition: padding 0.2s ease;
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #0a0a0a;
+  transition: font-size 0.2s ease;
+}
+
+// ---- hang thong tin
+.meta {
+  margin-top: calc(var(--spacing) * 3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--spacing) * 2) calc(var(--spacing) * 8);
+  font-size: 0.95rem;
+  color: $text;
+}
+
+.item {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+}
+
+.icon {
+  flex-shrink: 0;
+  color: $text;
+}
+
+.label {
+  font-weight: 500;
+}
+
+.link {
+  color: var(--brand);
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.uploader {
+  color: var(--brand);
+}
+
+.avatarBg {
+  background-color: var(--brand);
+  color: #fff;
+}
+
+// ---- hang nut
+.buttonRow {
+  margin-top: calc(var(--spacing) * 4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 3);
+}
+
+.downloadButton {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  border-radius: 999px;
+  background-color: $green;
+  padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 5);
+  font-weight: 700;
+  color: #fff;
+  transition: background-color 0.15s ease;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: #259f02;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid $green;
+    outline-offset: 3px;
+  }
+}
+
+.rightButtons {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+}
+
+.figure {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+  padding-inline: calc(var(--spacing) * 2);
+  font-size: 0.9rem;
+  color: $text-sub;
+}
+
+.divider {
+  width: 1px;
+  height: 28px;
+  margin-inline: calc(var(--spacing) * 2);
+  background-color: $line;
+}
+
+.ghostButton {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+  border-radius: 999px;
+  border: 0;
+  background-color: #fff;
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3.5);
+  font: inherit;
+  font-size: 0.95rem;
+  color: $text-sub;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--brand-soft);
+      color: var(--brand);
+    }
+  }
+}
+
+.ghostButtonOn {
+  color: var(--brand);
+}
+
+.roundButton {
+  padding: calc(var(--spacing) * 2.5);
+}
+
+.arrow {
+  transition: transform 0.15s ease;
+}
+
+.arrowOpen {
+  transform: rotate(180deg);
+}
+
+// ---- chia se
+.share {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  min-width: 13rem;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid $line;
+  background-color: #fff;
+  padding: calc(var(--spacing) * 1.5);
+  box-shadow: 0 10px 30px rgb(15 23 42 / 0.12);
+
+  button {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: calc(var(--spacing) * 2.5);
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
+    font: inherit;
+    font-size: 0.9rem;
+    color: $text;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--brand-soft);
+      color: var(--brand);
+    }
+  }
+}
+
+// ---- bang thong tin (nut i)
+.infoTable {
+  margin-top: calc(var(--spacing) * 4);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: calc(var(--spacing) * 3);
+  border-top: 1px solid $line;
+  padding-top: calc(var(--spacing) * 4);
+
+  dt {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #7a838c;
+  }
+
+  dd {
+    margin-top: 2px;
+    font-size: 0.95rem;
+    color: $text;
+  }
+}
+
+// Tieu de + vet mon (vet mon chi hien khi thu gon).
+.titleRow {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+}
+
+.subjectTrail {
+  display: none;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 14rem;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  color: $text;
+
+  a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// ---- thu gon khi cuon: mot hang "Môn › Tiêu đề" ...... [Tải về] (icon)
+.collapsed {
+  .inner {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 6);
+    padding-block: calc(var(--spacing) * 2.5);
+  }
+
+  .titleRow {
+    flex: 1;
+  }
+
+  .subjectTrail {
+    display: inline-flex;
+  }
+
+  .title {
+    font-size: 1.05rem;
+  }
+
+  .meta,
+  .infoTable {
+    display: none;
+  }
+
+  .buttonRow {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .inner {
+    padding-inline: calc(var(--spacing) * 4);
+  }
+
+  .title {
+    font-size: 1.2rem;
+    white-space: normal;
+  }
+
+  .figure,
+  .divider {
+    display: none;
+  }
+}

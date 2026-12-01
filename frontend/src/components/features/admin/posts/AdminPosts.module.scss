@@ -498,3 +498,28 @@
   width: calc(var(--spacing) * 56);
   padding-left: calc(var(--spacing) * 9);
 }
+
+// Thong bao "Da dang bai viet: ..." sau khi tao bai (parts/SavedNotice) - cung
+// kieu voi thong bao thanh cong trong trinh soan.
+.notice {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+  border: 1px solid var(--color-emerald-200);
+  border-radius: var(--radius-2xl);
+  background-color: var(--color-emerald-50);
+  padding: calc(var(--spacing) * 4);
+  color: var(--color-emerald-800);
+}
+
+.noticeIcon {
+  flex-shrink: 0;
+  color: var(--color-emerald-500);
+}
+
+.noticeText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+}

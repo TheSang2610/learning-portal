@@ -21,7 +21,7 @@ export interface SharedDocument {
   _id: string;
   title: string;
   description: string;
-  /** 1-5 file, dung thu tu nguoi dang chon (chuong 1, 2, 3...). */
+  /** Tai lieu moi: 0-1 file. Tai lieu cu co the con toi da 5 (chuong 1, 2, 3...). */
   files: DocumentFile[];
   uploader?: DocumentUploader | null;
   downloadCount: number;
@@ -32,6 +32,10 @@ export interface SharedDocument {
   monHoc?: string[];
   /** Ten truong dai hoc - khong bat buoc, "" = chua gan truong. */
   truong?: string;
+  /** Ten nganh cua truong tren - "" = chua gan nganh. */
+  nganh?: string;
+  /** _id nganh (DocumentMajor) - null = chua gan nganh. */
+  nganhId?: string | null;
   // Chi co o duong quan tri (getDocumentsAdmin) va duong "tai lieu cua toi"
   // (getMyDocuments). Duong cong khai khong bao gio tra tai lieu an.
   daAn?: boolean;
@@ -153,7 +157,28 @@ export interface DocumentUniversity {
   logo?: string;
   thuTu: number;
   soTaiLieu: number;
+  /** So nganh admin da tao cho truong. */
+  soNganh?: number;
 }
+
+/** Nganh cua MOT truong - admin quan ly. Mon hoc la danh muc chung. */
+export interface DocumentMajor {
+  _id: string;
+  ten: string;
+  key: string;
+  /** _id truong (DocumentUniversity). */
+  truong: string;
+  /** KHOA cac mon cua nganh (DocumentSubject.key). */
+  monHoc: string[];
+  thuTu: number;
+  soTaiLieu: number;
+}
+
+/** Nganh o trang mot truong. */
+export type SchoolMajor = Pick<
+  DocumentMajor,
+  "_id" | "ten" | "key" | "monHoc" | "soTaiLieu"
+>;
 
 /** Mot mon co tai lieu cua mot truong. */
 export interface SchoolSubject {
@@ -181,6 +206,8 @@ export interface SchoolDetail {
   monHoc: SchoolSubject[];
   /** Linh vuc co mon cua truong. */
   linhVuc: SchoolField[];
+  /** Cac nganh cua truong, kem mon cua tung nganh. */
+  nganh?: SchoolMajor[];
   /** Vai truong khac, nhieu tai lieu truoc. */
   truongKhac: DocumentUniversity[];
 }
@@ -241,6 +268,8 @@ export const documentService = {
     nhom?: string;
     // Khoa truong (DocumentUniversity.key).
     truong?: string;
+    // _id nganh (DocumentMajor).
+    nganh?: string;
     loai?: DocumentType | "";
     sapXep?: "luotTai" | "phoBien";
     thongKe?: boolean;
@@ -252,6 +281,7 @@ export const documentService = {
     if (params?.mon?.trim()) sp.append("mon", params.mon.trim());
     if (params?.nhom?.trim()) sp.append("nhom", params.nhom.trim());
     if (params?.truong?.trim()) sp.append("truong", params.truong.trim());
+    if (params?.nganh?.trim()) sp.append("nganh", params.nganh.trim());
     if (params?.loai) sp.append("loai", params.loai);
     if (params?.sapXep) sp.append("sapXep", params.sapXep);
     if (params?.thongKe) sp.append("thongKe", "1");
@@ -274,10 +304,12 @@ export const documentService = {
     description: string;
     /** KHOA cac mon (DocumentSubject.key), 1-5 mon. */
     monHoc: string[];
-    /** 1-5 file, dung thu tu se hien. */
+    /** 0-1 file - may chu tu choi nhieu hon (MAX_UPLOAD_FILES). */
     files: File[];
     /** KHOA truong - khong bat buoc. */
     truong?: string;
+    /** _id nganh cua truong tren - khong bat buoc. */
+    nganh?: string;
   }): Promise<SharedDocument> => {
     const fd = new FormData();
     fd.append("title", data.title);
@@ -288,6 +320,7 @@ export const documentService = {
     // Cung ten truong "files" cho moi file - Multer gom lai thanh mang.
     data.files.forEach((f) => fd.append("files", f));
     if (data.truong) fd.append("truong", data.truong);
+    if (data.truong && data.nganh) fd.append("nganh", data.nganh);
     return apiRequest("/documents", { method: "POST", body: fd });
   },
 
@@ -379,7 +412,14 @@ export const documentService = {
    */
   updateDocument: async (
     id: string,
-    data: { title?: string; description?: string; monHoc?: string[]; truong?: string },
+    data: {
+      title?: string;
+      description?: string;
+      monHoc?: string[];
+      truong?: string;
+      /** _id nganh, "" = bo nganh. */
+      nganh?: string;
+    },
   ): Promise<SharedDocument> => {
     return apiRequest(`/documents/${id}`, {
       method: "PATCH",
@@ -505,6 +545,40 @@ export const documentService = {
 
   deleteUniversity: async (id: string): Promise<{ soTaiLieuDaGo: number }> => {
     return apiRequest(`/documents/truong/${id}`, { method: "DELETE" });
+  },
+
+  // ----------------------------- nganh -----------------------------
+
+  /** Nganh cua mot truong (KHOA truong); bo trong = moi nganh cua moi truong. */
+  getMajors: async (truong?: string): Promise<DocumentMajor[]> => {
+    const qs = truong !== undefined ? `?truong=${encodeURIComponent(truong)}` : "";
+    return apiRequest(`/documents/nganh${qs}`, { method: "GET" });
+  },
+
+  createMajor: async (data: {
+    ten: string;
+    /** _id truong. */
+    truong: string;
+    monHoc?: string[];
+    thuTu?: number;
+  }): Promise<DocumentMajor> => {
+    return apiRequest("/documents/nganh", { method: "POST", body: JSON.stringify(data) });
+  },
+
+  /** Doi ten / danh sach mon / thu tu. Doi ten thi may chu cap nhat ca tai lieu. */
+  updateMajor: async (
+    id: string,
+    data: { ten?: string; monHoc?: string[]; thuTu?: number },
+  ): Promise<DocumentMajor & { soTaiLieuDaCapNhat: number }> => {
+    return apiRequest(`/documents/nganh/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  },
+
+  /** Xoa nganh - tai lieu cua nganh giu nguyen, chi bo gan nganh. */
+  deleteMajor: async (id: string): Promise<{ soTaiLieuDaGo: number }> => {
+    return apiRequest(`/documents/nganh/${id}`, { method: "DELETE" });
   },
 
   // ----------------------------- linh vuc -----------------------------

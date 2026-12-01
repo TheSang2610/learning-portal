@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import SectionTitle from "@/src/components/common/SectionHeading";
 import { BLOG } from "@/src/constants/portal/blog-page";
 
@@ -5,27 +7,32 @@ interface BlogHeadingProps {
   title: string;
   description: string;
   allPosts: string;
-  /** Ten chu de dang loc; khong co = dang xem tat ca. */
-  topicName?: string;
+  /** Ten bo loc dang ap dung (ten chu de hoac "#the"); khong co = xem tat ca. */
+  filterName?: string;
+  /** Nam ngay duoi tieu de + mo ta, vd hang "Chu de noi bat" (BlogTagBar). */
+  children?: ReactNode;
 }
 
-/** Tieu de trang /blog - doi theo chu de dang loc. */
+/** Tieu de trang /blog - doi theo chu de / the dang loc. */
 export default function BlogHeading({
   title,
   description,
   allPosts,
-  topicName,
+  filterName,
+  children,
 }: BlogHeadingProps) {
   return (
-    <SectionTitle
-      nhu="h1"
-      tieuDe={topicName ?? title}
-      moTa={description}
-      // Dang loc theo mot chu de thi mo mot duong ra. Truoc day loi ra duy
-      // nhat la cai the chu de o cot phai - ma tren man hinh hep cot do bi
-      // day xuong tan duoi danh sach bai.
-      viewAll={topicName ? BLOG.listHref : undefined}
-      viewAllLabel={allPosts}
-    />
+    <div>
+      <SectionTitle
+        nhu="h1"
+        tieuDe={filterName ?? title}
+        moTa={description}
+        // Dang loc thi mo mot duong ra ngay canh tieu de: tren man hinh hep, dai
+        // danh muc nam tren cung co the da troi khoi tam nhin.
+        viewAll={filterName ? BLOG.listHref : undefined}
+        viewAllLabel={allPosts}
+      />
+      {children}
+    </div>
   );
 }

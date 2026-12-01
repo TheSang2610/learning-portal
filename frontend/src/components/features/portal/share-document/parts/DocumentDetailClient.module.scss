@@ -1,180 +1,107 @@
-// Bo cuc trang chi tiet tai lieu.
-//
-// Theo ban mau trang tin cua PTIT ma chu du an dua: dai dau trang co tieu de,
-// duong dan (breadcrumb), noi dung ben trai, danh sach lien quan ben phai.
-// Khac mot cho co chu y: van giu khung doc PDF tai cho - xem ghi chu trong
-// DocumentDetailClient.tsx.
+// Trang chi tiet tai lieu (DocumentDetailClient.tsx) - bo cuc kieu Studocu:
+// nen xam nhat, mot cot o giua: tom tat, khung tai lieu, tep, goi y, binh luan.
 
-/* ---------------------------------------------------------------------------
-   Dai dau trang
-   --------------------------------------------------------------------------- */
-
-/* Nen chuyen sac, KHONG phai anh - xem ghi chu o the <header> ben tsx.
-   Mau lay theo tim/ngoc cua phan mo dau trang chu de hai trang cung mot bo. */
-.hero {
-  background-image:
-    radial-gradient(60% 120% at 15% 20%, rgb(0 191 179 / 0.35), transparent 60%),
-    linear-gradient(135deg, #2b1d7a 0%, #4f2bff 55%, #6a52ff 100%);
-  padding-block: calc(var(--spacing) * 16);
-
-  @media (min-width: 48rem) {
-    padding-block: calc(var(--spacing) * 24);
-  }
+.background {
+  min-height: 60vh;
+  background-color: #f6f7fb;
+  padding: calc(var(--spacing) * 6) calc(var(--spacing) * 4) calc(var(--spacing) * 16);
 }
 
-.heroInner {
+.column {
   margin-inline: auto;
-  max-width: 76rem;
-  padding-inline: calc(var(--spacing) * 4);
-  text-align: center;
+  max-width: 1040px;
 }
 
-.crumb {
-  display: flex;
-  flex-wrap: wrap;
+.editButton {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: calc(var(--spacing) * 2);
+  gap: calc(var(--spacing) * 1.5);
+  margin-bottom: calc(var(--spacing) * 4);
   font-size: 0.85rem;
-  color: rgb(255 255 255 / 0.75);
+  font-weight: 600;
+  color: var(--brand);
 }
 
-.crumbLink {
-  display: inline-flex;
-  align-items: center;
-  color: inherit;
-
-  @media (hover: hover) {
-    &:hover {
-      color: #fff;
-      text-decoration: underline;
-    }
-  }
+// ---- dong tom tat mo ta
+.summary {
+  margin-bottom: calc(var(--spacing) * 5);
+  border-radius: 12px;
+  border: 1px solid #d3d9e0;
+  background-color: #eef1f5;
+  padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 4);
+  font-size: 0.95rem;
+  color: #2f3e4e;
 }
 
-.crumbSep {
-  color: rgb(255 255 255 / 0.45);
-}
-
-/* Co chu co gian theo be rong: tieu de tai lieu do nguoi dung go, co the rat
-   dai. Ghim mot co chu co dinh thi ten dai se tran ra bon nam dong tren dien
-   thoai. text-wrap: balance chia deu chu giua cac dong thay vi de dong cuoi
-   tro lai mot tu. */
-.heroTitle {
-  margin-top: calc(var(--spacing) * 4);
-  font-family: var(--chu-hien), "Inter", system-ui, sans-serif;
-  font-size: clamp(1.6rem, 3.6vw, 2.6rem);
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-  color: #fff;
-  text-wrap: balance;
-}
-
-/* ---------------------------------------------------------------------------
-   Khung va hai cot
-   --------------------------------------------------------------------------- */
-
-.container {
-  margin-inline: auto;
-  max-width: 76rem;
-  padding-inline: calc(var(--spacing) * 4);
-  padding-block: calc(var(--spacing) * 10);
-}
-
-/* Cot phai 20rem la do theo noi dung that: ngay + hai dong ten tai lieu. Hep
-   hon thi ten vo ba bon dong, rong hon thi cot trai bi bop mat cho doc. */
-.layout {
-  display: grid;
-  gap: calc(var(--spacing) * 10);
-
-  @media (min-width: 64rem) {
-    grid-template-columns: minmax(0, 1fr) 20rem;
-    align-items: start;
-  }
-}
-
-/* Khong co tai lieu lien quan thi mot cot tran het chieu rong. */
-.singleLayout {
-  display: block;
-}
-
-.main {
-  min-width: 0;
-}
-
-.title {
-  font-family: var(--chu-hien), "Inter", system-ui, sans-serif;
-  font-size: clamp(1.25rem, 2.2vw, 1.6rem);
-  font-weight: 700;
-  line-height: 1.35;
-  color: var(--color-slate-900);
-}
-
-.row {
-  margin-top: calc(var(--spacing) * 3);
+.summaryLine {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: calc(var(--spacing) * 5);
-  row-gap: calc(var(--spacing) * 2);
-  font-size: var(--text-sm);
-  color: var(--color-slate-600);
+  width: 100%;
+  align-items: baseline;
+  gap: calc(var(--spacing) * 1);
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.label {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--spacing) * 1.5);
+.summaryText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.box2 {
-  color: var(--color-slate-400);
+.summaryToggle {
+  flex-shrink: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--brand);
+  cursor: pointer;
 }
 
-/* Dong "Xem tai lieu tai day: <ten>" */
-.openLine {
-  margin-top: calc(var(--spacing) * 6);
-  font-size: 1rem;
-  line-height: 1.7;
-  color: var(--color-slate-700);
+// ---- bai viet huong dan (khong kem tep). Hai class de thang .body (dinh nghia sau).
+.article.body {
+  margin-top: 0;
+  max-width: none;
+  border-radius: 24px;
+  border: 1px solid #e6ebef;
+  background-color: #fff;
+  padding: calc(var(--spacing) * 10) calc(var(--spacing) * 12);
 }
 
-.openLink {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--spacing) * 1.5);
-  font-weight: 600;
-  color: var(--color-blue-700);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  overflow-wrap: anywhere;
+// Mo ta mo rong trong dong tom tat.
+.summary .body {
+  margin-top: 0;
+  max-width: none;
+}
 
-  @media (hover: hover) {
-    &:hover {
-      color: var(--color-blue-800);
-    }
+// ---- binh luan
+.commentBox {
+  margin-top: calc(var(--spacing) * 8);
+  border-radius: 20px;
+  border: 1px solid #e6ebef;
+  background-color: #fff;
+  padding: calc(var(--spacing) * 6);
+}
+
+@media (max-width: 640px) {
+  .background {
+    padding-inline: calc(var(--spacing) * 2);
   }
-}
 
-.link {
-  margin-top: calc(var(--spacing) * 5);
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--spacing) * 2);
-  border-radius: var(--radius-xl);
-  background-color: var(--color-blue-600);
-  padding-inline: calc(var(--spacing) * 5);
-  padding-block: calc(var(--spacing) * 2.5);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: #fff;
-  transition: background-color 0.15s ease;
+  .article {
+    padding: calc(var(--spacing) * 6) calc(var(--spacing) * 5);
+  }
 
-  @media (hover: hover) {
-    &:hover {
-      background-color: var(--color-blue-700);
-    }
+  .commentBox {
+    padding: calc(var(--spacing) * 4);
   }
 }
 
@@ -244,14 +171,14 @@
 
   blockquote {
     margin-block: 1.1em;
-    border-left: 3px solid var(--color-blue-500);
+    border-left: 3px solid var(--brand);
     padding-left: 1em;
     color: var(--color-slate-600);
     font-style: italic;
   }
 
   a {
-    color: var(--color-blue-700);
+    color: var(--brand);
     text-decoration: underline;
     text-underline-offset: 2px;
     overflow-wrap: anywhere;
@@ -274,178 +201,11 @@
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Hang nut chia se
-   --------------------------------------------------------------------------- */
-
-.share {
-  margin-top: calc(var(--spacing) * 6);
-  display: flex;
-  align-items: center;
-  gap: calc(var(--spacing) * 3);
-}
-
-.shareLabel {
-  font-size: var(--text-sm);
-  color: var(--color-slate-600);
-}
-
-.shareBtn {
-  display: inline-grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-lg);
-  background-color: var(--color-blue-600);
-  color: #fff;
-  transition: background-color 0.15s ease;
-  cursor: pointer;
-
-  @media (hover: hover) {
-    &:hover {
-      background-color: var(--color-blue-700);
-    }
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   Cot tai lieu lien quan
-   --------------------------------------------------------------------------- */
-
-.aside {
-  min-width: 0;
-
-  /* Dinh khi cuon: tai lieu co the dai hang tram trang, cuon toi cuoi ma cot
-     nay da troi mat tu lau thi no khong con tac dung dieu huong nua.
-     6rem = chieu cao thanh dieu huong dinh o dau trang, tru di de tieu de cot
-     khong chui xuong duoi no. */
-  @media (min-width: 64rem) {
-    position: sticky;
-    top: 6rem;
-  }
-}
-
-.asideTitle {
-  font-family: var(--chu-hien), "Inter", system-ui, sans-serif;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--color-slate-900);
-}
-
-.asideList {
-  margin-top: calc(var(--spacing) * 4);
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--spacing) * 1);
-
-  /* Danh sach dai thi cuon trong chinh no thay vi keo cot dai mai. */
-  @media (min-width: 64rem) {
-    max-height: calc(100vh - 12rem);
-    overflow-y: auto;
-  }
-}
-
-.asideItem {
-  display: flex;
-  gap: calc(var(--spacing) * 3);
-  border-radius: var(--radius-lg);
-  padding: calc(var(--spacing) * 2);
-  transition: background-color 0.15s ease;
-
-  @media (hover: hover) {
-    &:hover {
-      background-color: var(--color-slate-100);
-    }
-  }
-}
-
-/* O duoi file thay cho anh thu nho - xem ghi chu ben tsx. */
-.asideBadge {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 54px;
-  height: 54px;
-  border-radius: var(--radius-lg);
-  background-color: #eef1fb;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--color-blue-700);
-}
-
-.asideText {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: calc(var(--spacing) * 1);
-}
-
-.asideDate {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--spacing) * 1.5);
-  font-size: 0.75rem;
-  color: var(--color-slate-500);
-}
-
-/* Cat sau hai dong: ten tai lieu do nguoi dung go, co ten rat dai. Cat bang
-   dau ba cham thi moi muc cao bang nhau, danh sach doc ra mot cot deu. */
-.asideName {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  font-size: 0.9rem;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--color-slate-800);
-}
-
-/* Nhan mon hoc trong hang thong tin - noi bat hon cac muc con lai vi day la
-   thong tin phan loai, khong phai so lieu. */
-.mon {
-  border-radius: 999px;
-  background-color: #eef1fb;
-  padding-inline: calc(var(--spacing) * 2.5);
-  padding-block: 2px;
-  font-weight: 600;
-  color: var(--color-blue-700);
-}
-
-/* Ly do goi y duoi ten tai lieu o cot lien quan. */
-.asideWhy {
-  font-size: 0.74rem;
-  color: #6d28d9;
-}
-
-/* Nut "Sua tai lieu" - chi chu bai va admin thay. */
-.editButton {
-  margin-top: calc(var(--spacing) * 4);
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--spacing) * 1.5);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-slate-300);
-  padding-inline: calc(var(--spacing) * 3);
-  padding-block: calc(var(--spacing) * 1.5);
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--color-slate-700);
-  cursor: pointer;
-
-  @media (hover: hover) {
-    &:hover {
-      border-color: var(--color-blue-500);
-      color: var(--color-blue-700);
-    }
-  }
-}
-
 // ---------------------------------------------------------------- file dinh kem
 
 .tep {
   margin-top: calc(var(--spacing) * 7);
+  background-color: #fff;
   border-radius: var(--radius-xl);
   border: 1px solid var(--color-slate-200);
   overflow: hidden;
@@ -516,23 +276,26 @@
 
 .fileView {
   border: 1px solid var(--color-slate-300);
+  background-color: #fff;
+  font-family: inherit;
   color: var(--color-slate-700);
+  cursor: pointer;
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-blue-400);
-      color: var(--color-blue-700);
+      border-color: var(--brand);
+      color: var(--brand);
     }
   }
 }
 
 .fileDownload {
-  background-color: var(--color-blue-600);
+  background-color: var(--brand);
   color: #fff;
 
   @media (hover: hover) {
     &:hover {
-      background-color: var(--color-blue-700);
+      background-color: var(--brand-active);
     }
   }
 }

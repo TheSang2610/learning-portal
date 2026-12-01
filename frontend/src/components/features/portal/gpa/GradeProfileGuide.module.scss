@@ -141,7 +141,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: var(--color-blue-700);
+      background-color: var(--brand-active);
     }
   }
 }
@@ -192,14 +192,14 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: #155dfc4d;
+      border-color: var(--brand-line);
     }
   }
 
   @supports (color: color-mix(in lab, red, red)) {
     @media (hover: hover) {
       &:hover {
-        border-color: color-mix(in oklab, var(--color-blue-600) 30%, transparent);
+        border-color: var(--brand-line);
       }
     }
   }

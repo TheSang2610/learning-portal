@@ -284,13 +284,33 @@ const BANG = [
   // ------------------------------- Tai lieu -------------------------------
   ["get", "/api/documents", "", "Danh sách tài liệu", { tag: "Tài liệu", tra: ["TaiLieu"], q: ["page", "limit"] }],
   ["get", "/api/documents/:id", "", "Chi tiết tài liệu", { tag: "Tài liệu", tra: "TaiLieu" }],
-  ["post", "/api/documents/:id/download", "", "Đếm một lượt tải", { tag: "Tài liệu" }],
+  ["post", "/api/documents/:id/download", "dn", "Đếm một lượt tải", {
+    tag: "Tài liệu",
+    ghiChu: "Bắt buộc đăng nhập: khách chỉ xem trước, GET /api/documents/:id/file?tai=1 của khách trả 401.",
+  }],
+  ["get", "/api/documents/nganh", "", "Ngành của một trường", {
+    tag: "Tài liệu",
+    q: ["truong"],
+    ghiChu: "?truong=<khóa trường>; không gửi thì trả mọi ngành. Mỗi ngành kèm monHoc (khóa môn) và soTaiLieu.",
+  }],
+  ["post", "/api/documents/nganh", "ad", "Thêm ngành cho một trường", {
+    tag: "Tài liệu",
+    than: { ten: "string", truong: "string", monHoc: "array", thuTu: "integer" },
+  }],
+  ["put", "/api/documents/nganh/:id", "ad", "Sửa ngành (tên, môn, thứ tự)", {
+    tag: "Tài liệu",
+    than: { ten: "string", monHoc: "array", thuTu: "integer" },
+  }],
+  ["delete", "/api/documents/nganh/:id", "ad", "Xóa ngành", {
+    tag: "Tài liệu",
+    ghiChu: "Tài liệu của ngành giữ nguyên, chỉ bỏ gắn ngành.",
+  }],
   ["post", "/api/documents", "dn", "Đăng tài liệu", {
     tag: "Tài liệu",
     file: true,
     than: { title: "string", file: "file" },
     tra: "TaiLieu",
-    ghiChu: "Học viên cũng đăng được, không riêng giảng viên.",
+    ghiChu: "Học viên cũng đăng được, không riêng giảng viên. Mỗi tài liệu chỉ đính kèm MỘT file (trường \"files\", PDF/DOC/DOCX, tối đa 20MB); gửi 2 file trở lên trả 400. Tài liệu cũ có nhiều file vẫn giữ nguyên.",
   }],
   ["delete", "/api/documents/:id", "dn", "Xóa tài liệu", {
     tag: "Tài liệu",
@@ -298,8 +318,15 @@ const BANG = [
   }],
 
   // ------------------------------- Bai viet -------------------------------
-  ["get", "/api/posts", "", "Danh sách bài viết", { tag: "Bài viết", tra: ["BaiViet"], q: ["topic", "page", "limit"] }],
+  ["get", "/api/posts", "", "Danh sách bài viết", {
+    tag: "Bài viết", tra: ["BaiViet"], q: ["topic", "tag", "q", "sort", "page", "limit"],
+    ghiChu: "`sort=views`: nhiều lượt xem nhất trước. Bỏ trống: mới nhất trước.",
+  }],
   ["get", "/api/posts/topics", "", "Danh sách chủ đề", { tag: "Bài viết" }],
+  ["get", "/api/posts/tags", "", "Thẻ dùng nhiều nhất", {
+    tag: "Bài viết", q: ["limit"],
+    ghiChu: "Trả về `[{ tag, count }]` của bài đã đăng, nhiều bài nhất trước. `limit` mặc định 10, tối đa 30.",
+  }],
   ["get", "/api/posts/:slug", "", "Chi tiết bài viết theo slug", { tag: "Bài viết", tra: "BaiViet" }],
   ["get", "/api/posts/admin/all", "ad", "Toàn bộ bài viết kể cả bản nháp", { tag: "Bài viết", tra: ["BaiViet"] }],
   ["get", "/api/posts/admin/:id", "ad", "Chi tiết bài viết (quản trị)", { tag: "Bài viết", tra: "BaiViet" }],
@@ -335,6 +362,14 @@ const BANG = [
   // ------------------------------- Quan tri -------------------------------
   // Ca nhom nay nam sau `router.use(protect, admin)` nen deu la chi Admin.
   ["get", "/api/admin/dashboard/statistics", "ad", "Số liệu tổng quan", { tag: "Quản trị" }],
+  ["get", "/api/admin/hoat-dong-moi", "ad", "Chuông hoạt động quản trị", {
+    tag: "Quản trị",
+    ghiChu: "Trả về `{ tong, muc: { documents|posts|courses|enrollments|orders|reviews|users: { moi, ganDay } } }`. `moi`: số bản ghi tạo sau lần cuối admin mở mục (chưa mở lần nào thì tính 7 ngày). `ganDay`: 10 bản ghi gần nhất, không phụ thuộc mốc đã xem; mỗi dòng `{ _id, luc, ai, tieuDe, moTa, anh, moi, cuaBan }` với `anh` là avatar người làm (rỗng nếu không có), `moi` (tạo sau mốc) và `cuaBan` (do chính admin đang xem làm). `tong` = tổng `moi`.",
+  }],
+  ["put", "/api/admin/hoat-dong-moi/da-xem", "ad", "Đánh dấu đã xem chuông quản trị", {
+    tag: "Quản trị", than: { muc: "string" },
+    ghiChu: "`muc`: một khóa mục (vd `orders`) hoặc `tat-ca`. Trả `{ daXem: [khóa...] }`; khóa lạ trả 400. Chỉ đặt lại mốc đếm, danh sách gần đây vẫn giữ.",
+  }],
   ["get", "/api/admin/users", "ad", "Danh sách người dùng", { tag: "Quản trị", tra: ["NguoiDung"], q: ["role", "page", "limit"] }],
   ["post", "/api/admin/users", "ad", "Tạo người dùng", { tag: "Quản trị", than: "NguoiDung", tra: "NguoiDung" }],
   ["get", "/api/admin/users/:id", "ad", "Chi tiết người dùng", { tag: "Quản trị", tra: "NguoiDung" }],

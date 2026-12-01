@@ -33,3 +33,9 @@ export const stripAccents = (s: string) =>
     .replace(/đ/g, "d")
     .replace(/Đ/g, "D")
     .toLowerCase();
+
+/** Ten mon / truong -> khoa tren dia chi. Khop normalizeSubject ben backend. */
+export const keyFromName = (name: string) =>
+  stripAccents(name)
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();

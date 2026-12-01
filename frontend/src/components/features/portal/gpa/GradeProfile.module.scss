@@ -76,7 +76,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: var(--color-blue-700);
+      background-color: var(--brand-active);
     }
   }
 
@@ -314,7 +314,7 @@
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-blue-600);
+      color: var(--brand);
     }
   }
 }
@@ -385,7 +385,7 @@
   transition: background-color 0.15s ease-out;
 
   &:hover {
-    background-color: var(--color-blue-700);
+    background-color: var(--brand-active);
   }
 
   &:focus-visible {
@@ -478,8 +478,8 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-blue-600);
-      background-color: var(--color-blue-50);
+      border-color: var(--brand);
+      background-color: var(--brand-soft);
     }
   }
 }
@@ -759,7 +759,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: var(--color-blue-700);
+      background-color: var(--brand-active);
     }
   }
 }
@@ -808,8 +808,8 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-blue-600);
-      background-color: var(--color-blue-50);
+      border-color: var(--brand);
+      background-color: var(--brand-soft);
     }
   }
 }

@@ -3,33 +3,27 @@ import type { ReactNode } from "react";
 import styles from "./BlogList.module.scss";
 
 interface BlogShellProps {
-  /** Tieu de trang (BlogHeading). */
-  heading: ReactNode;
-  /** Cot phai (BlogTopicsAside). */
-  aside: ReactNode;
-  /** Cot trai: danh sach bai + phan trang. */
+  /** Phan tren cot trai: danh muc bai viet (BlogCategoryNav). */
+  nav: ReactNode;
+  /** Phan duoi cot trai: bai moi nhat, banner, chia se (BlogSidebar). */
+  sidebar: ReactNode;
+  /** Cot noi dung: tieu de + tong quan hoac danh sach bai. */
   children: ReactNode;
 }
 
-/** Khung trang /blog: tieu de, cot bai viet ben trai, cot chu de ben phai. */
-export default function BlogShell({ heading, aside, children }: BlogShellProps) {
+/**
+ * Khung trang /blog: cot trai | noi dung tren may tinh. Duoi 1024px danh muc
+ * thanh dai chip tren cung va phan duoi cot trai xuong sau noi dung - thu tu
+ * trong HTML (nav, noi dung, sidebar) cung la thu tu doc tren dien thoai.
+ */
+export default function BlogShell({ nav, sidebar, children }: BlogShellProps) {
   return (
     <div className={styles.page}>
-      {/* max-w-7xl px-6 trung voi BlogHeader, nho vay tieu de bai va logo tren
-          thanh dieu huong thang hang nhau. */}
       <div className={styles.container}>
-        {heading}
-
-        <div className={styles.grid}>
-          {/* --------------------------------------------------------- */}
-          {/* Cot trai - danh sach bai viet                              */}
-          {/* --------------------------------------------------------- */}
-          <div>{children}</div>
-
-          {/* --------------------------------------------------------- */}
-          {/* Cot phai - chu de                                          */}
-          {/* --------------------------------------------------------- */}
-          {aside}
+        <div className={styles.layout}>
+          <div className={styles.navCol}>{nav}</div>
+          <div className={styles.main}>{children}</div>
+          <div className={styles.sideCol}>{sidebar}</div>
         </div>
       </div>
     </div>

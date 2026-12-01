@@ -82,8 +82,8 @@ $line: #dae1ed;
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      border-color: var(--color-blue-600);
-      color: var(--color-blue-700);
+      border-color: var(--brand);
+      color: var(--brand);
     }
   }
 

@@ -52,7 +52,7 @@ export default function Footer({
   }, [initialCategories]);
 
   return (
-    <footer className={styles.footer}>
+    <footer className={styles.footer} data-brand={brand}>
       {/* Bo cot "Cac thanh vien nhom" nen luoi tu 5 xuong 4 cot. Giu nguyen
           md:grid-cols-5 thi cot cuoi bo trong va bon cot con lai bi bop hep
           lai mot cach vo co. */}

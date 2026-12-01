@@ -1,0 +1,104 @@
+// Trang quan ly nganh cua tung truong (AdminDocumentMajors.tsx). Danh sach,
+// bang bao, nut dung chung AdminDocumentSubjects.module.scss; o day chi co
+// hang chon truong va khung them / sua nganh.
+
+.filter {
+  margin-top: calc(var(--spacing) * 5);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-slate-700);
+}
+
+.select {
+  min-width: 16rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-slate-300);
+  background-color: #fff;
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  font: inherit;
+  font-weight: 400;
+}
+
+.panel {
+  margin-top: calc(var(--spacing) * 5);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 4);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-slate-200);
+  background-color: #fff;
+  padding: calc(var(--spacing) * 5);
+}
+
+.panelTitle {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1.5);
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-slate-700);
+}
+
+.hint {
+  font-size: 0.8rem;
+  color: var(--color-slate-500);
+}
+
+.formError {
+  font-size: 0.85rem;
+  color: #dc2626;
+}
+
+.panelActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(var(--spacing) * 2);
+
+  button {
+    min-height: 36px;
+  }
+}
+
+.cancelButton {
+  border-radius: 8px;
+  border: 1px solid var(--color-slate-300);
+  background-color: #fff;
+  padding-inline: calc(var(--spacing) * 4);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-slate-100);
+    }
+  }
+}
+
+.textButton {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-blue-600);
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}

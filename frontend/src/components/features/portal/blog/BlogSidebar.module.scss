@@ -1,0 +1,264 @@
+// Cot trai cua /blog: danh muc (BlogCategoryNav) va phan ben duoi - bai moi
+// nhat, banner, chia se (BlogSidebar). Khong dinh khi cuon: cot dai bao nhieu
+// cung cuon theo trang.
+// Mau lay tu bien --brand cua khu (data-brand="guide" trong blog/layout.tsx).
+
+// ===========================================================================
+// Cot trai - danh muc bai viet
+// ===========================================================================
+
+// Duoi 1024px chi con dai chip, tieu de thua ve mat nhin nhung van giu cho
+// trinh doc man hinh (nav duoc dat ten bang tieu de nay).
+.navHeading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+
+  @media (min-width: 64rem) {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    margin-bottom: calc(var(--spacing) * 3);
+    padding-inline: calc(var(--spacing) * 3);
+    font-size: 13px;
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-slate-500);
+  }
+}
+
+.navList {
+  display: flex;
+  gap: calc(var(--spacing) * 2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  // Dai chip chay sat hai mep man hinh dien thoai (bu lai padding cua
+  // .container) de thay ro la con chip cuon duoc o phia sau.
+  margin-inline: calc(var(--spacing) * -4);
+  padding: 2px calc(var(--spacing) * 4);
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (min-width: 40rem) {
+    margin-inline: calc(var(--spacing) * -6);
+    padding-inline: calc(var(--spacing) * 6);
+  }
+
+  @media (min-width: 64rem) {
+    flex-direction: column;
+    gap: 2px;
+    overflow: visible;
+    margin-inline: 0;
+    padding: 0;
+  }
+}
+
+.navEntry {
+  flex-shrink: 0;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 2);
+  border: 1px solid var(--color-slate-200);
+  border-radius: 9999px;
+  background-color: var(--color-white);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3.5);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  color: var(--color-slate-700);
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--brand-line);
+      color: var(--brand);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    border-color: transparent;
+    border-radius: var(--radius-lg);
+    padding: calc(var(--spacing) * 2.25) calc(var(--spacing) * 3);
+    white-space: normal;
+
+    @media (hover: hover) {
+      &:hover {
+        border-color: transparent;
+        background-color: var(--brand-soft);
+      }
+    }
+  }
+}
+
+// Muc dang chon: chip dac mau tren dien thoai, vach mau ben trai tren may tinh.
+.navItemActive {
+  border-color: var(--brand);
+  background-color: var(--brand);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-white);
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--brand);
+      color: var(--color-white);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    border-color: transparent;
+    background-color: var(--brand-soft);
+    color: var(--brand);
+    box-shadow: inset 3px 0 0 var(--brand);
+
+    @media (hover: hover) {
+      &:hover {
+        border-color: transparent;
+        color: var(--brand);
+      }
+    }
+  }
+}
+
+.navLabel {
+  min-width: 0;
+}
+
+.navCount {
+  flex-shrink: 0;
+  min-width: 1.5rem;
+  border-radius: 9999px;
+  background-color: var(--color-slate-100);
+  padding: 1px calc(var(--spacing) * 1.5);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--color-slate-500);
+
+  .navItemActive & {
+    background-color: rgb(255 255 255 / 0.22);
+    color: var(--color-white);
+
+    @media (min-width: 64rem) {
+      background-color: var(--color-white);
+      color: var(--brand);
+    }
+  }
+}
+
+// ===========================================================================
+// Phan duoi cot trai: bai moi nhat, banner doc, khung chia se (BlogSidebar)
+// ===========================================================================
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 8);
+
+  // 640-1023px: khoi nay nam duoi noi dung, chia hai cot cho do trong
+  // (bai moi nhat | banner, roi khung chia se).
+  @media (min-width: 40rem) and (max-width: 63.98rem) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.blockTitle {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  margin-bottom: calc(var(--spacing) * 3.5);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-slate-600);
+
+  &::before {
+    content: "";
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background-color: var(--brand);
+  }
+}
+
+// --- Bai viet moi nhat ------------------------------------------------------
+
+.latest {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 4);
+}
+
+.latestItem {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: start;
+  gap: calc(var(--spacing) * 3);
+
+  @media (hover: hover) {
+    &:hover .latestTitle {
+      color: var(--brand);
+    }
+  }
+}
+
+.latestThumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--brand-soft), var(--brand-line));
+  color: var(--brand);
+}
+
+.latestImage {
+  object-fit: cover;
+}
+
+.latestBody {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1);
+}
+
+.latestTitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-slate-800);
+  transition: color 0.15s;
+}
+
+.latestDate {
+  font-size: var(--text-xs);
+  color: var(--color-slate-500);
+}

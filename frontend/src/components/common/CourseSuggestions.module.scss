@@ -12,6 +12,11 @@
   }
 }
 
+// CourseRow contained={false}: nam trong khung cua trang khac, khong tu dat khung.
+.bare {
+  padding-block: calc(var(--spacing) * 6);
+}
+
 .row {
   margin-bottom: calc(var(--spacing) * 5);
   display: flex;
@@ -62,4 +67,78 @@
   --tw-leading: var(--leading-snug);
   line-height: var(--leading-snug);
   color: var(--color-slate-500);
+}
+
+// Link "Xem tat ca" canh tieu de (CourseRow viewAll).
+.viewAll {
+  margin-left: auto;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: calc(var(--spacing) * 1);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  color: var(--brand);
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-line: underline;
+    }
+  }
+}
+
+// --- Khung xuong luc tai (CourseRow loading) -----------------------------------
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 3);
+  overflow: hidden;
+  border: 1px solid var(--color-slate-200);
+  border-radius: var(--radius-xl);
+  padding-bottom: calc(var(--spacing) * 4);
+}
+
+%shimmer {
+  display: block;
+  background: linear-gradient(
+    90deg,
+    var(--color-slate-100) 25%,
+    var(--color-slate-200) 50%,
+    var(--color-slate-100) 75%
+  );
+  background-size: 200% 100%;
+  animation: course-row-shimmer 1.4s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.skeletonImage {
+  @extend %shimmer;
+  aspect-ratio: 16 / 9;
+}
+
+.skeletonLine,
+.skeletonLineShort {
+  @extend %shimmer;
+  height: 12px;
+  margin-inline: calc(var(--spacing) * 4);
+  border-radius: 6px;
+}
+
+.skeletonLineShort {
+  width: 55%;
+}
+
+@keyframes course-row-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
 }

@@ -27,6 +27,7 @@ const EXPLANATION_TEXT: Record<string, string> = {
   ghidanh: "Bạn cần đăng nhập để đăng ký khóa học.",
   chiase: "Bạn cần đăng nhập để chia sẻ tài liệu.",
   luu: "Đăng nhập để lưu bài vào trang cá nhân của bạn.",
+  tai: "Đăng nhập hoặc đăng ký miễn phí để tải tài liệu về máy.",
 };
 
 export default function AuthModalGate() {

@@ -40,7 +40,7 @@
   --tw-tracking: var(--tracking-tight);
   letter-spacing: var(--tracking-tight);
   white-space: nowrap;
-  color: var(--color-blue-600);
+  color: var(--brand);
 
   @media (min-width: 40rem) {
     font-size: 26px;
@@ -74,7 +74,7 @@
 .box3 {
   --tw-font-weight: var(--font-weight-bold);
   font-weight: var(--font-weight-bold);
-  color: var(--color-blue-600);
+  color: var(--brand);
 }
 
 .box4 {
@@ -108,7 +108,7 @@
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-blue-600);
+      color: var(--brand);
     }
   }
 }

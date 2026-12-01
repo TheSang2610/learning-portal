@@ -9,7 +9,7 @@
 // moi trang cua khu hoc vien. Xem features/portal/auth/AuthModalGate.tsx.
 
 /** Cac ly do hop le. Danh sach day du nam o EXPLANATION_TEXT trong AuthModalGate. */
-export type LoginReason = "hoc" | "ghidanh";
+export type LoginReason = "hoc" | "ghidanh" | "chiase" | "luu" | "tai";
 
 /**
  * @param duongDan  pathname hien tai, tu usePathname()

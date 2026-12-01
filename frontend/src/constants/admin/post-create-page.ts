@@ -138,8 +138,6 @@ export const ADMIN_POST_CREATE = {
     loadFailed: "Không tải được bài viết.",
     required: "Vui lòng nhập đầy đủ tiêu đề, mô tả ngắn và nội dung.",
     saved: "Đã lưu thay đổi.",
-    published: "Đã đăng bài viết.",
-    drafted: "Đã lưu bản nháp.",
     saveFailed: "Không lưu được bài viết.",
   },
 } as const;

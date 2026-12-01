@@ -1,0 +1,25 @@
+// O chon Truong -> Nganh -> Mon (SchoolMajorSubjectPicker.tsx). Nhan / o nhap
+// lay tu form cha; o day chi co hang tieu de mon va nut mo toan bo danh muc.
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 2);
+}
+
+.showAllButton {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--brand);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

@@ -189,7 +189,7 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-blue-300);
+      border-color: var(--brand-line);
     }
   }
 
@@ -207,7 +207,7 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-blue-700);
+      border-color: var(--brand);
     }
   }
 }
@@ -328,7 +328,7 @@
 
   @media (hover: hover) {
     &:not(:disabled):hover {
-      background-color: var(--color-blue-700);
+      background-color: var(--brand-active);
     }
   }
 

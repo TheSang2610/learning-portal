@@ -359,7 +359,7 @@ export default function ShareDocumentClient({
               )}
               {copied ? "Đã chép liên kết" : "Chia sẻ"}
             </button>
-            <form onSubmit={search} role="search" className={b.searchInput}>
+            <form onSubmit={search} role="search" className={b.oTim}>
               <input
                 type="search"
                 value={keyword}
@@ -486,8 +486,8 @@ export default function ShareDocumentClient({
                 Hệ thống tự động từ chối bài có nội dung{" "}
                 <strong>chửi thề, tục tĩu</strong>, <strong>kỳ thị</strong> hoặc{" "}
                 <strong>kích động gây hấn</strong>. File{" "}
-                {ALLOWED_EXTENSIONS.map((d) => d.toUpperCase()).join(" · ")}, tối đa 5
-                file, {MAX_MB}MB/file — hoặc viết bài hướng dẫn chỉ gồm chữ và ảnh.
+                {ALLOWED_EXTENSIONS.map((d) => d.toUpperCase()).join(" · ")}: một file mỗi
+                tài liệu, tối đa {MAX_MB}MB — hoặc viết bài hướng dẫn chỉ gồm chữ và ảnh.
               </p>
             </div>
             <DocumentUploadForm

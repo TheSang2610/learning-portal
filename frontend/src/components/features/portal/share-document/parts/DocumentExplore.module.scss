@@ -100,7 +100,7 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: #aad2ff;
+      border-color: var(--brand-line);
       box-shadow: 0 4px 12px -2px #0a0a0a29;
 
       // Re chuot: chong trang xoe ra nhe.
@@ -182,17 +182,17 @@
   align-items: center;
   gap: calc(var(--spacing) * 2);
   border-radius: 999px;
-  border: 1px solid #aad2ff;
+  border: 1px solid var(--brand-line);
   background-color: #fff;
   padding: calc(var(--spacing) * 3) calc(var(--spacing) * 6);
   font-size: 1rem;
   font-weight: 500;
-  color: #3092fa;
+  color: var(--brand);
 
   @media (hover: hover) {
     &:hover {
-      background-color: #f1f7fe;
-      color: #0a75e6;
+      background-color: var(--brand-soft);
+      color: var(--brand);
     }
   }
 }

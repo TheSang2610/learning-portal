@@ -71,8 +71,8 @@ export default function ShareDocumentHero({
       <div className={styles.noiDung}>
         <h1 className={styles.tieuDe}>Tài liệu thật. Từ chính sinh viên.</h1>
         <p className={styles.moTa}>
-          Đề cương, đề thi, bài giải và slide bài giảng do sinh viên chia sẻ — xem và tải
-          về hoàn toàn miễn phí.
+          Đề cương, đề thi, bài giải và slide bài giảng do sinh viên chia sẻ — xem trước
+          ngay, đăng nhập miễn phí để tải về.
         </p>
 
         <div className={styles.khung}>
@@ -103,7 +103,7 @@ export default function ShareDocumentHero({
             </p>
             <p className={styles.dropNote}>
               {loggedIn
-                ? `PDF, DOC hoặc DOCX · tối đa 5 file, mỗi file ${limitMb}MB`
+                ? `Một file PDF, DOC hoặc DOCX · tối đa ${limitMb}MB`
                 : "Cần đăng nhập để chia sẻ. Xem và tải về thì không cần tài khoản."}
             </p>
           </div>
@@ -111,7 +111,6 @@ export default function ShareDocumentHero({
             ref={oFile}
             type="file"
             accept=".pdf,.doc,.docx"
-            multiple
             hidden
             onChange={(e) => {
               const items = Array.from(e.target.files ?? []);
@@ -126,7 +125,7 @@ export default function ShareDocumentHero({
               e.preventDefault();
               onSearch();
             }}
-            className={styles.searchInput}
+            className={styles.oTim}
           >
             <div className={styles.searchRow}>
               <Search size={17} className={styles.searchIcon} />

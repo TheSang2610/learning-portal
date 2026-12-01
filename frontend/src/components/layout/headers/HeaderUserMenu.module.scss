@@ -22,7 +22,7 @@
   font-size: var(--text-sm);
   line-height: var(--tw-leading, var(--text-sm--line-height));
   white-space: nowrap;
-  color: var(--color-blue-600);
+  color: var(--brand);
 
   @media (hover: hover) {
     &:hover {
@@ -35,7 +35,7 @@
   border-radius: var(--radius-md);
   border-style: var(--tw-border-style);
   border-width: 1px;
-  border-color: var(--color-blue-600);
+  border-color: var(--brand);
   padding-inline: calc(var(--spacing) * 3);
   padding-block: calc(var(--spacing) * 2);
   font-size: var(--text-sm);
@@ -43,7 +43,7 @@
   --tw-font-weight: var(--font-weight-semibold);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
-  color: var(--color-blue-600);
+  color: var(--brand);
   transition-property:
     color,
     background-color,
@@ -73,7 +73,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: var(--color-blue-50);
+      background-color: var(--brand-soft);
     }
   }
 
@@ -322,7 +322,7 @@
 
 /* Cac lop nam trong hang so / prop tu dat ten, va bo sung. */
 .box8 {
-  background-color: var(--color-blue-600);
+  background-color: var(--brand);
   color: var(--color-white);
   --tw-shadow:
     0 1px 3px 0 var(--tw-shadow-color, #0000001a),
@@ -332,6 +332,6 @@
     var(--tw-ring-shadow), var(--tw-shadow);
 }
 .box9 {
-  background-color: var(--color-blue-600);
+  background-color: var(--brand);
   color: var(--color-white);
 }

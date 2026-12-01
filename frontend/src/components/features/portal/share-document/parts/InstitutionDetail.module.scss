@@ -6,7 +6,7 @@
 .dau {
   position: relative;
   overflow: hidden;
-  background-color: #eef5ff;
+  background-color: var(--brand-soft);
   padding: calc(var(--spacing) * 16) calc(var(--spacing) * 4) calc(var(--spacing) * 14);
 }
 
@@ -138,7 +138,7 @@
 
   &:focus {
     outline: none;
-    border-color: #3092fa;
+    border-color: var(--brand);
     box-shadow: 0 0 0 4px #d5e9fe;
   }
 }
@@ -164,11 +164,11 @@
 
   a {
     display: inline-flex;
-    color: #5b8def;
+    color: var(--brand);
 
     @media (hover: hover) {
       &:hover {
-        color: #1168c3;
+        color: var(--brand);
         text-decoration: underline;
       }
     }
@@ -203,7 +203,7 @@
   gap: 2px;
   font-size: 0.9rem;
   font-weight: 600;
-  color: #1168c3;
+  color: var(--brand);
 
   @media (hover: hover) {
     &:hover {
@@ -234,11 +234,11 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: #aad2ff;
+      border-color: var(--brand-line);
       box-shadow: 0 4px 16px -8px #0a0a0a33;
 
       .categoryName {
-        color: #1168c3;
+        color: var(--brand);
       }
 
       .arrow {
@@ -264,8 +264,8 @@
 
 // Nen nhat + mau dam cung ho - khop DocumentCategories.module.scss.
 .xanh {
-  background-color: #e2effd;
-  color: #1168c3;
+  background-color: var(--brand-soft);
+  color: var(--brand);
 }
 
 .tim {
@@ -341,12 +341,12 @@
   border-radius: 999px;
   padding-inline: calc(var(--spacing) * 3);
   font-size: 0.95rem;
-  color: #5b8def;
+  color: var(--brand);
   cursor: pointer;
 
   @media (hover: hover) {
     &:hover:not(.filterLabel) {
-      background-color: #f1f7fe;
+      background-color: var(--brand-soft);
     }
   }
 
@@ -357,7 +357,7 @@
 }
 
 .filterLabel {
-  background-color: #3092fa;
+  background-color: var(--brand);
   font-weight: 600;
   color: #fff;
 }
@@ -386,10 +386,10 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: #f1f7fe;
+      background-color: var(--brand-soft);
 
       .subjectName {
-        color: #1168c3;
+        color: var(--brand);
       }
     }
   }
@@ -496,10 +496,10 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: #f1f7fe;
+      background-color: var(--brand-soft);
 
       .schoolName {
-        color: #1168c3;
+        color: var(--brand);
       }
     }
   }
@@ -535,7 +535,7 @@
 .schoolName {
   min-width: 0;
   font-size: 1rem;
-  color: #5b8def;
+  color: var(--brand);
 }
 
 .soTruong {

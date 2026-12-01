@@ -347,15 +347,15 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-blue-500);
-      background-color: #eff6ff66;
+      border-color: var(--brand);
+      background-color: var(--brand-soft);
     }
   }
 
   @media (hover: hover) {
     @supports (color: color-mix(in lab, red, red)) {
       &:hover {
-        background-color: color-mix(in oklab, var(--color-blue-50) 40%, transparent);
+        background-color: var(--brand-soft);
       }
     }
   }
@@ -666,7 +666,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: var(--color-blue-700);
+      background-color: var(--brand-active);
     }
   }
 }
@@ -795,7 +795,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: var(--color-blue-50);
+      background-color: var(--brand-soft);
     }
   }
 }
@@ -852,7 +852,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: var(--color-blue-700);
+      background-color: var(--brand-active);
     }
   }
 

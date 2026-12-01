@@ -92,7 +92,7 @@
   justify-content: space-between;
   min-height: 150px;
   border-radius: 16px;
-  border: 2px solid #3092fa;
+  border: 2px solid var(--brand);
   background-color: #fff;
   padding: calc(var(--spacing) * 4);
   box-shadow: 0 0 0 7px #d5e9fe;
@@ -124,7 +124,7 @@
   margin-left: 3px;
   vertical-align: -0.2em;
   border-radius: 2px;
-  background-color: #3092fa;
+  background-color: var(--brand);
 }
 
 .buttonRow {
@@ -247,20 +247,20 @@
 .viewButton {
   margin-top: calc(var(--spacing) * 10);
   border-radius: 999px;
-  border: 1px solid #aad2ff;
+  border: 1px solid var(--brand-line);
   background-color: #fff;
   padding: calc(var(--spacing) * 3) calc(var(--spacing) * 6);
   font-size: 1rem;
   font-weight: 500;
-  color: #3092fa;
+  color: var(--brand);
   transition:
     background-color 0.2s,
     color 0.2s;
 
   @media (hover: hover) {
     &:hover {
-      background-color: #f1f7fe;
-      color: #0a75e6;
+      background-color: var(--brand-soft);
+      color: var(--brand);
     }
   }
 }

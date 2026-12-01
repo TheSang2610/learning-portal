@@ -11,7 +11,7 @@
   overflow: hidden;
 
   &:focus-within {
-    border-color: var(--color-blue-500);
+    border-color: var(--brand);
     box-shadow: 0 0 0 3px rgb(59 130 246 / 0.12);
   }
 }
@@ -58,12 +58,12 @@
 /* Nut dang bat phai NHIN RA NGAY la dang bat: day la thu duy nhat cho biet
    doan chu dang boi den co dinh dang gi. */
 .activeButton {
-  background-color: var(--color-blue-600);
+  background-color: var(--brand);
   color: #fff;
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      background-color: var(--color-blue-700);
+      background-color: var(--brand-active);
       color: #fff;
     }
   }
@@ -143,14 +143,14 @@
 
   blockquote {
     margin-block: 1em;
-    border-left: 3px solid var(--color-blue-500);
+    border-left: 3px solid var(--brand);
     padding-left: 1em;
     color: var(--color-slate-600);
     font-style: italic;
   }
 
   a {
-    color: var(--color-blue-700);
+    color: var(--brand);
     text-decoration: underline;
     text-underline-offset: 2px;
   }

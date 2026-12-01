@@ -9,19 +9,22 @@ import styles from "./BlogList.module.scss";
 
 const L = BLOG.list;
 
-/** Cot trai: danh sach bai viet (hoac thong bao trong). */
+/** Danh sach bai viet khi dang loc (hoac thong bao trong). */
 export default function BlogPostList({
   posts,
   topic,
+  tag,
 }: {
   posts: BlogPost[];
   topic: string;
+  tag: string;
 }) {
   if (posts.length === 0) {
+    const filtered = Boolean(topic || tag);
     return (
       <div className={styles.card}>
-        <p className={styles.text}>{topic ? L.emptyTopic : L.empty}</p>
-        {topic && (
+        <p className={styles.text}>{tag ? L.emptyTag : topic ? L.emptyTopic : L.empty}</p>
+        {filtered && (
           <Link href={BLOG.listHref} className={styles.box}>
             {L.seeAll}
           </Link>

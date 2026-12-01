@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { AlertCircle, FileText, Loader2, Newspaper, Plus } from "lucide-react";
 
@@ -8,6 +9,7 @@ import { ADMIN_POSTS as C } from "@/src/constants/admin/posts-page";
 import { useAdminPosts } from "./hooks/useAdminPosts";
 import PostCard from "./parts/PostCard";
 import PostFilters from "./parts/PostFilters";
+import SavedNotice from "./parts/SavedNotice";
 import styles from "./AdminPosts.module.scss";
 
 /** Trang /admin/posts - bai viet cam nang mon hoc (/blog). */
@@ -33,6 +35,12 @@ export default function AdminPosts() {
           {C.create}
         </Link>
       </div>
+
+      {/* Chi rieng thong bao doc useSearchParams, nen chi boc Suspense quanh
+          no: phan con lai cua trang van dung san duoc nhu cu. */}
+      <Suspense fallback={null}>
+        <SavedNotice />
+      </Suspense>
 
       <PostFilters s={s} />
 

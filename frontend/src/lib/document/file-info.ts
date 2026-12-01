@@ -1,7 +1,9 @@
 import type { DocumentFile, DocumentSubject } from "@/src/services/document";
 
 // Khop gioi han ben backend (models/Document.js).
-export const MAX_FILES = 5;
+// Moi tai lieu DANG MOI chi mot file (kieu Studocu) - khop MAX_UPLOAD_FILES
+// ben backend (models/Document.js). Tai lieu cu co the con nhieu file.
+export const MAX_FILES = 1;
 export const MAX_SUBJECTS = 5;
 export const MAX_MB = 20;
 export const ALLOWED_EXTENSIONS = ["pdf", "doc", "docx"];

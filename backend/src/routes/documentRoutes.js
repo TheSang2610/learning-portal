@@ -48,6 +48,12 @@ const {
     uploadSchoolLogo,
     getStats,
 } = require('../controllers/documentUniversityController');
+const {
+    getMajors,
+    addMajor,
+    editMajor,
+    deleteMajor,
+} = require('../controllers/documentMajorController');
 
 const { protect, admin, optionalUser } = require('../middlewares/authMiddleware');
 const { limit } = require('../middlewares/rateLimit');
@@ -71,7 +77,8 @@ const viewLimit = limit({
 
 const MAX_MB = 20;
 const ALLOWED_EXTENSIONS = ['pdf', 'doc', 'docx'];
-const { MAX_FILES } = require('../models/Document');
+const { MAX_UPLOAD_FILES } = require('../models/Document');
+const { uploadCountError } = require('../utils/documentInput');
 
 // Kieu MIME chuan cua PDF/Word. Mot so trinh duyet gui
 // 'application/octet-stream' cho .doc/.docx nen phai chap nhan them,
@@ -88,8 +95,8 @@ const ALLOWED_MIMES = [
 // banner, logo doi tac - them gioi han vao do se lam hong nhung cho khac.
 const uploadDocument = multer({
     storage: multer.memoryStorage(),
-    // Toi da MAX_FILES file, MOI file toi da MAX_MB.
-    limits: { fileSize: MAX_MB * 1024 * 1024, files: MAX_FILES },
+    // Toi da MAX_UPLOAD_FILES file (mot - kieu Studocu), file toi da MAX_MB.
+    limits: { fileSize: MAX_MB * 1024 * 1024, files: MAX_UPLOAD_FILES },
     fileFilter: (req, file, cb) => {
         const extension = String(file.originalname || '').split('.').pop().toLowerCase();
         if (!ALLOWED_EXTENSIONS.includes(extension)) {
@@ -133,14 +140,16 @@ const imageLimit = limit({
 // Multer nem loi ngoai luong try/catch cua controller, neu khong bat o day
 // thi nguoi dung nhan 500 khong ro nguyen nhan thay vi "file qua nang".
 const fileUpload = (req, res, next) => {
-    uploadDocument.array('files', MAX_FILES)(req, res, (err) => {
+    uploadDocument.array('files', MAX_UPLOAD_FILES)(req, res, (err) => {
         if (!err) return next();
         if (err.code === 'LIMIT_FILE_SIZE') {
             return res.status(400).json({ message: `Mỗi file tối đa ${MAX_MB}MB` });
         }
         // Qua so file, hoac gui file o ten truong khac "files".
         if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
-            return res.status(400).json({ message: `Tối đa ${MAX_FILES} file cho một tài liệu, gửi ở trường "files"` });
+            return res.status(400).json({
+                message: `${uploadCountError(MAX_UPLOAD_FILES + 1, MAX_UPLOAD_FILES)}, gửi ở trường "files"`,
+            });
         }
         return res.status(400).json({ message: err.message || 'Không đọc được file tải lên' });
     });
@@ -178,6 +187,11 @@ router.post('/truong', protect, admin, addSchool);
 router.post('/truong/logo', protect, admin, imageUpload, uploadSchoolLogo);
 router.put('/truong/:id', protect, admin, editSchool);
 router.delete('/truong/:id', protect, admin, deleteSchool);
+// Nganh cua tung truong (?truong=<khoa truong>) - doc cong khai, sua chi admin.
+router.get('/nganh', setCache(60), getMajors);
+router.post('/nganh', protect, admin, addMajor);
+router.put('/nganh/:id', protect, admin, editMajor);
+router.delete('/nganh/:id', protect, admin, deleteMajor);
 // So lieu tong quan cua kho - giong nhau voi moi nguoi nen cache duoc.
 router.get('/thong-ke', setCache(60), getStats);
 router.post('/mon-hoc', protect, admin, createSubject);
@@ -207,9 +221,9 @@ router.patch('/binh-luan/:id/an', protect, admin, hideComment);
 // THEO ID TAI LIEU
 // ---------------------------------------------------------------------------
 router.get('/:id', getDocumentById);
-// optionalUser chu khong phai protect: khach VAN tai duoc nhu truoc, chi
-// la khong de lai lich su.
-router.post('/:id/download', optionalUser, incrementDownload);
+// Tai ve phai dang nhap (khach chi xem truoc) - khop getDocumentFile: ?tai=1
+// cua khach tra 401.
+router.post('/:id/download', protect, incrementDownload);
 router.post('/:id/xem', viewLimit, optionalUser, logView);
 
 // Duong lay file that. KHONG dat setCache o day: controller tu dat

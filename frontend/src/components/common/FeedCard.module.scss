@@ -38,7 +38,7 @@
   transition-duration: var(--tw-duration, var(--default-transition-duration));
 
   &:focus-within {
-    border-color: var(--color-blue-500);
+    border-color: var(--brand);
   }
 
   @media (hover: hover) {
@@ -90,7 +90,7 @@
 
 .box {
   flex-shrink: 0;
-  fill: var(--color-blue-600);
+  fill: var(--brand);
   color: var(--color-white);
 }
 
@@ -150,7 +150,7 @@
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-blue-700);
+      color: var(--brand);
     }
   }
 }

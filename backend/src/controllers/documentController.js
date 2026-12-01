@@ -11,11 +11,13 @@ const DocumentActivity = require('../models/DocumentActivity');
 const DocumentSubject = require('../models/DocumentSubject');
 const DocumentCategory = require('../models/DocumentCategory');
 const DocumentUniversity = require('../models/DocumentUniversity');
+const DocumentMajor = require('../models/DocumentMajor');
 const { validateSchool } = require('./documentUniversityController');
+const { validateMajor } = require('./documentMajorController');
 const DocumentComment = require('../models/DocumentComment');
 const SavedItem = require('../models/SavedItem');
 const { validateComment, rootCommentId, buildCommentTree } = require('../utils/documentComments');
-const { parseRawSubjects, fixFileName } = require('../utils/documentInput');
+const { parseRawSubjects, fixFileName, uploadCountError } = require('../utils/documentInput');
 const { filterExternalImages, demAnh: countImages } = require('../utils/documentImages');
 const {
     normalizeSubject,
@@ -54,7 +56,7 @@ const filterContent = (tho) => filterExternalImages(normalizeContent(tho), image
 // can va cang khong nen biet. Cung KHONG co fileUrl: duong delivery do bi
 // Cloudinary chan (401), giao dien luon mo file qua GET /:id/file?i=.
 const PUBLIC_FIELDS =
-    'title description monHoc truong files.fileName files.fileExt files.fileSize uploader downloadCount luotXem createdAt';
+    'title description monHoc truong nganh nganhId files.fileName files.fileExt files.fileSize uploader downloadCount luotXem createdAt';
 
 /**
  * Cac file cua mot tai lieu (ban .lean()).
@@ -218,11 +220,16 @@ const getDocuments = async (req, res) => {
         const group = normalizeSubject(req.query.nhom);
         // Loc theo TRUONG dai hoc (?truong=hoc-vien-cong-nghe-...).
         const school = normalizeSubject(req.query.truong);
+        // Loc theo NGANH (?nganh=<_id>) - nganh thuoc rieng mot truong.
+        const major = typeof req.query.nganh === 'string' && mongoose.Types.ObjectId.isValid(req.query.nganh)
+            ? req.query.nganh
+            : null;
 
         const filter = { ...VISIBLE };
         if (q) filter.$text = { $search: q };
         if (subjectItem) filter.monHocKey = subjectItem;
         if (school) filter.truongKey = school;
+        if (major) filter.nganhId = major;
         if (group) {
             const field = await DocumentCategory.findOne({ key: group }).select('_id').lean();
             const subjectSlugKey = field
@@ -325,6 +332,9 @@ const createDocument = async (req, res) => {
         // Truong dai hoc: khong bat buoc, nhung co gui thi phai co trong danh sach.
         const tr = await validateSchool(req.body.truong);
         if (!tr.ok) return res.status(400).json(tr.body);
+        // Nganh: khong bat buoc, nhung phai thuoc DUNG truong vua chon.
+        const mj = await validateMajor(req.body.nganh, tr.truongKey);
+        if (!mj.ok) return res.status(400).json(mj.body);
         // Do dai dem SAU khi loc: bo loc cat bot nen ban tho dai hon nguong ma
         // phan giu lai van vua thi khong co ly do tu choi.
         if (description.length > CONTENT_LIMIT) {
@@ -351,9 +361,9 @@ const createDocument = async (req, res) => {
 
         // File KHONG bat buoc: bai huong dan kieu blog co the chi co chu va anh.
         const tep = Array.isArray(req.files) ? req.files : [];
-        if (tep.length > Document.MAX_FILES) {
-            return res.status(400).json({ message: `Tối đa ${Document.MAX_FILES} file cho một tài liệu` });
-        }
+        // Dang moi chi MOT file (kieu Studocu) - xem MAX_UPLOAD_FILES trong model.
+        const countError = uploadCountError(tep.length, Document.MAX_UPLOAD_FILES);
+        if (countError) return res.status(400).json({ message: countError });
         if (tep.some((f) => !ALLOWED_TYPES.includes(fileExtension(f.originalname)))) {
             return res.status(400).json({ message: 'Chỉ chấp nhận file PDF, DOC hoặc DOCX' });
         }
@@ -407,6 +417,8 @@ const createDocument = async (req, res) => {
                 monHocKey: subjectKey,
                 truong: tr.truong,
                 truongKey: tr.truongKey,
+                nganh: mj.nganh,
+                nganhId: mj.nganhId,
                 files: tep.map((f, i) => ({
                     fileUrl: downloaded[i].secure_url,
                     filePublicId: downloaded[i].public_id,
@@ -565,6 +577,10 @@ const getDocumentFile = async (req, res) => {
         // duoc. Rieng admin van mo duoc de xem xet (route gan optionalUser).
         if (doc.daAn && !(req.user && req.user.role === 'admin')) {
             return res.status(404).json({ message: 'Không tìm thấy tài liệu' });
+        }
+        // Khach chi duoc XEM TRUOC (inline); tai ve (?tai=1) phai dang nhap.
+        if (req.query.tai && !req.user) {
+            return res.status(401).json({ message: 'Vui lòng đăng nhập hoặc đăng ký để tải tài liệu' });
         }
         const dsFile = filesOf(doc);
         // ?i= la VI TRI file, dem tu 0. Chi nhan so nguyen trong khoang - chuoi
@@ -946,7 +962,7 @@ const clearMyHistory = async (req, res) => {
 // lo hong da va o duong dang bai mo lai qua duong sua.
 const updateDocument = async (req, res) => {
     try {
-        const doc = await Document.findById(req.params.id).select('uploader');
+        const doc = await Document.findById(req.params.id).select('uploader truongKey');
         if (!doc) return res.status(404).json({ message: 'Không tìm thấy tài liệu' });
 
         // Cung luat voi deleteDocument.
@@ -996,6 +1012,20 @@ const updateDocument = async (req, res) => {
             if (!tr.ok) return res.status(400).json(tr.body);
             update.truong = tr.truong;
             update.truongKey = tr.truongKey;
+        }
+
+        // Nganh: gui chuoi rong = bo nganh. Kiem theo truong SAU khi sua (neu
+        // co doi truong). Doi truong ma khong gui nganh thi bo nganh cu - nganh
+        // do thuoc truong cu, giu lai la sai.
+        const newSchoolKey = update.truongKey !== undefined ? update.truongKey : (doc.truongKey || '');
+        if (body.nganh !== undefined) {
+            const mj = await validateMajor(body.nganh, newSchoolKey);
+            if (!mj.ok) return res.status(400).json(mj.body);
+            update.nganh = mj.nganh;
+            update.nganhId = mj.nganhId;
+        } else if (newSchoolKey !== (doc.truongKey || '')) {
+            update.nganh = '';
+            update.nganhId = null;
         }
 
         if (!Object.keys(update).length) {
@@ -1200,6 +1230,8 @@ const updateSubject = async (req, res) => {
         // Danh muc mon cua cac truong luu KHOA - doi theo.
         if (k.key !== oldKey) {
             await DocumentUniversity.updateMany({ monHoc: oldKey }, { $set: { 'monHoc.$': k.key } });
+            // Danh sach mon cua cac nganh cung luu KHOA.
+            await DocumentMajor.updateMany({ monHoc: oldKey }, { $set: { 'monHoc.$': k.key } });
         }
 
         // Tai lieu nhieu mon: chi thay DUNG phan tu cua mon nay, giu nguyen
@@ -1275,6 +1307,7 @@ const deleteSubject = async (req, res) => {
         }
         await subjectItem.deleteOne();
         await DocumentUniversity.updateMany({ monHoc: subjectItem.key }, { $pull: { monHoc: subjectItem.key } });
+        await DocumentMajor.updateMany({ monHoc: subjectItem.key }, { $pull: { monHoc: subjectItem.key } });
         res.json({ message: 'Đã xóa môn học' });
     } catch (error) {
         res.status(500).json({ message: error.message });

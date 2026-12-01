@@ -37,6 +37,15 @@ export interface Topic {
   count: number;
 }
 
+/** Mot the kem so bai da dang co the do - GET /api/posts/tags. */
+export interface TagCount {
+  tag: string;
+  count: number;
+}
+
+/** Thu tu danh sach bai: bo trong = moi nhat truoc, "views" = doc nhieu nhat truoc. */
+export type PostSort = "views";
+
 /** Du lieu gui len khi dang moi hoac sua bai */
 export interface PostInput {
   title: string;
@@ -55,6 +64,7 @@ export const postService = {
     topic?: string;
     tag?: string;
     q?: string;
+    sort?: PostSort;
   }): Promise<PostListResponse> => {
     const sp = new URLSearchParams();
     if (params?.page) sp.append("page", String(params.page));
@@ -62,11 +72,16 @@ export const postService = {
     if (params?.topic) sp.append("topic", params.topic);
     if (params?.tag) sp.append("tag", params.tag);
     if (params?.q?.trim()) sp.append("q", params.q.trim());
+    if (params?.sort) sp.append("sort", params.sort);
     const qs = sp.toString() ? `?${sp.toString()}` : "";
     return apiRequest(`/posts${qs}`, { method: "GET" });
   },
 
   getTopics: async (): Promise<Topic[]> => apiRequest("/posts/topics", { method: "GET" }),
+
+  /** Cac the dung nhieu nhat (backend mac dinh 10, toi da 30). */
+  getTags: async (limit?: number): Promise<TagCount[]> =>
+    apiRequest(`/posts/tags${limit ? `?limit=${limit}` : ""}`, { method: "GET" }),
 
   getPostBySlug: async (slug: string): Promise<BlogPost> =>
     apiRequest(`/posts/${slug}`, { method: "GET" }),

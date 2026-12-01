@@ -1,0 +1,307 @@
+// Cot giua cua /blog khi khong loc: dai "Doc nhieu nhat", luoi bai theo chu
+// de, the bai dung chung va trang thai trong.
+
+$card-gap: calc(var(--spacing) * 4);
+
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 10);
+}
+
+// --- Tieu de tung khu ------------------------------------------------------
+
+// min-height bang nut truoc / sau (36px): nut hien ra sau khi hydrate khong
+// lam hang tieu de cao len, noi dung ben duoi khong bi xo xuong.
+.sectionHead {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 4);
+  margin-bottom: calc(var(--spacing) * 4);
+}
+
+.sectionTitle {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: calc(var(--spacing) * 2.5);
+  font-family: var(--font-hien);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-slate-900);
+
+  &::before {
+    content: "";
+    flex-shrink: 0;
+    width: 4px;
+    height: 1.1em;
+    border-radius: 2px;
+    background-color: var(--brand);
+  }
+}
+
+.viewAll {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: calc(var(--spacing) * 1);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  color: var(--brand);
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-line: underline;
+    }
+
+    &:hover .viewAllArrow {
+      translate: 3px 0;
+    }
+  }
+}
+
+.viewAllArrow {
+  transition: translate 0.15s;
+}
+
+// --- Dai truot ngang (BlogScroller) -----------------------------------------
+
+.scrollerNav {
+  display: flex;
+  flex-shrink: 0;
+  gap: calc(var(--spacing) * 2);
+}
+
+.navBtn {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 9999px;
+  background-color: var(--color-white);
+  color: var(--color-slate-700);
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    opacity 0.15s;
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      border-color: var(--brand);
+      color: var(--brand);
+    }
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+.track {
+  display: flex;
+  gap: $card-gap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  // overflow-x: auto cat moi thu tran ra ngoai khung cuon, ke ca bong khi tro
+  // chuot (shadow-md loang ~9px xuong duoi, ~5px hai ben) va vien focus cua
+  // the. Chua le bang padding, roi margin am bu lai de the van thang mep voi
+  // tieu de; scroll-padding de scroll-snap dung dau the chu khong dung mep le.
+  margin: -4px -8px -12px;
+  padding: 4px 8px 12px;
+  scroll-padding-inline: 8px;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    scroll-behavior: auto;
+  }
+}
+
+// So the hien cung luc tinh theo be ngang COT NOI DUNG (container query, xem
+// .main trong BlogList.module.scss), khong theo man hinh: cung mot man hinh
+// 1100px, co cot trai thi cot noi dung chi con ~750px.
+//   < 448px : mot the ~78%, lo mep the sau de biet la vuot duoc.
+//   >= 448px: hai the.   >= 640px: ba the (~210-300px moi the).
+.slide {
+  display: flex;
+  flex: 0 0 78%;
+  min-width: 0;
+  scroll-snap-align: start;
+
+  @container (min-width: 28rem) {
+    flex-basis: calc((100% - #{$card-gap}) / 2);
+  }
+
+  @container (min-width: 40rem) {
+    flex-basis: calc((100% - 2 * #{$card-gap}) / 3);
+  }
+}
+
+// --- The bai (BlogPostCard) -------------------------------------------------
+
+.card {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.cardLink {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-slate-200);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-white);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--brand-line);
+      box-shadow: var(--shadow-md);
+    }
+
+    &:hover .cardTitle {
+      color: var(--brand);
+    }
+  }
+}
+
+// Nen chuyen mau + bieu tuong nam duoi anh: thay cho anh khi bai khong co anh.
+.cardMedia {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  aspect-ratio: 16 / 9;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--brand-soft) 0%, var(--brand-line) 100%);
+  color: var(--brand);
+}
+
+.cardImage {
+  object-fit: cover;
+}
+
+.cardBody {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  padding: calc(var(--spacing) * 3.5) calc(var(--spacing) * 4) calc(var(--spacing) * 4);
+}
+
+.cardTitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: var(--leading-snug);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-slate-900);
+  transition: color 0.15s;
+}
+
+// margin-top: auto day tac gia + ngay xuong day the: cac the trong cung hang
+// cao bang nhau, tieu de mot dong hay hai dong thi dong duoi van thang hang.
+.cardAuthor {
+  margin-top: auto;
+  padding-top: calc(var(--spacing) * 3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--brand);
+}
+
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--spacing) * 1.5);
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--color-slate-500);
+}
+
+// --- Luoi bai theo chu de ---------------------------------------------------
+
+// Ba cot khi cot noi dung >= 640px (container query nhu .slide) - khop so bai
+// moi chu de (BLOG.topicSectionSize = 3), khong de lo mot o trong.
+.topicGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $card-gap;
+
+  @container (min-width: 40rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.topicItem {
+  display: flex;
+  min-width: 0;
+}
+
+// Cot noi dung hep (dien thoai): luoi chu de chi con mot cot, the nam ngang
+// (anh nho ben trai) de sau chu de x ba bai khong thanh mot trang dai toan anh.
+@container (max-width: 39.98rem) {
+  .topicGrid .cardLink {
+    flex-direction: row;
+  }
+
+  .topicGrid .cardMedia {
+    width: 120px;
+    min-height: 90px;
+    aspect-ratio: auto;
+  }
+
+  .topicGrid .cardBody {
+    padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
+  }
+}
+
+// --- Trang thai trong -------------------------------------------------------
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  border: 1px dashed var(--brand-line);
+  border-radius: var(--radius-xl);
+  background-color: var(--brand-soft);
+  padding: calc(var(--spacing) * 14) calc(var(--spacing) * 6);
+  text-align: center;
+}
+
+.emptyIcon {
+  color: var(--brand);
+}
+
+.emptyTitle {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-slate-800);
+}
+
+.emptyText {
+  font-size: var(--text-sm);
+  color: var(--color-slate-600);
+}

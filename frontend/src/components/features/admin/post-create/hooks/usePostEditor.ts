@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { getOutline, parseContent } from "@/src/lib/article-outline";
 import { laHtml, anchorizeHeadings } from "@/src/lib/post-html";
 import { ADMIN_POST_CREATE as C } from "@/src/constants/admin/post-create-page";
+import { ADMIN_POSTS } from "@/src/constants/admin/posts-page";
 import { getErrorMessage } from "@/src/services/apiHelper";
 import { postService, type Topic } from "@/src/services/post";
 
@@ -95,6 +96,8 @@ export function usePostEditor() {
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Nut da khoa khi dang luu, nhung Enter trong o nhap van goi submit duoc.
+    if (saving) return;
     setErrorMessage("");
     setSuccess("");
 
@@ -114,6 +117,7 @@ export function usePostEditor() {
     };
 
     setSaving(true);
+    let leaving = false;
     try {
       if (id) {
         const p = await postService.updatePost(id, dl);
@@ -121,16 +125,23 @@ export function usePostEditor() {
         setSuccess(C.messages.saved);
       } else {
         const p = await postService.createPost(dl);
-        setSuccess(published ? C.messages.published : C.messages.drafted);
-        // Chuyen sang che do sua, neu khong bam luu lan nua se tao bai thu hai.
-        router.replace(C.editHref(p._id));
+        // Ve danh sach, KHONG o lai trang soan o che do sua. Truoc day trang
+        // chuyen sang ?id=<bai vua tao> voi nguyen noi dung cu: nguoi viet
+        // tuong van la form trong, Ctrl+A dan bai tiep theo roi bam luu - va
+        // GHI DE len bai vua dang (bai da dang con giu nguyen slug cu).
+        // replace: nut Back khong quay lai mot form vua gui xong.
+        leaving = true;
+        router.replace(ADMIN_POSTS.savedHref(published ? "published" : "draft", p.title));
       }
     } catch (err) {
       // Bai bi bo loc noi dung chan cung ve day - thong bao tu may chu noi ro
       // truong nao vi pham.
       setErrorMessage(getErrorMessage(err, C.messages.saveFailed));
     } finally {
-      setSaving(false);
+      // Dang chuyen trang thi giu nut khoa den luc roi trang: router.replace
+      // khong cho trang moi tai xong, mo khoa o day la con mot khoang bam lai
+      // duoc va tao them bai thu hai.
+      if (!leaving) setSaving(false);
     }
   };
 

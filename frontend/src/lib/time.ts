@@ -32,3 +32,14 @@ export function clockFormat(seconds: number): string {
   const hidden = Math.max(0, seconds);
   return `${String(Math.floor(hidden / 60)).padStart(2, "0")}:${String(hidden % 60).padStart(2, "0")}`;
 }
+
+/**
+ * "22:32 29/11" theo gio may - kieu moc gio cua bang thong bao, khi nguoi doc
+ * can biet chinh xac luc nao (khac `gap` o tren). Chuoi hong thi tra chuoi rong.
+ */
+export function clockDate(moc: string): string {
+  const d = new Date(moc);
+  if (Number.isNaN(d.getTime())) return "";
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(d.getHours())}:${two(d.getMinutes())} ${two(d.getDate())}/${two(d.getMonth() + 1)}`;
+}

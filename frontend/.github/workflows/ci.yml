@@ -1,0 +1,37 @@
+# CI frontend: chạy trên PR vào dev/main và push lên dev/main.
+# Deploy do Vercel tự làm (preview cho mỗi PR), CI chỉ kiểm tra code.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Push mới lên cùng PR/nhánh thì huỷ lần chạy cũ
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Format, lint, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      # next build tự chạy type-check; next-env.d.ts bị gitignore nên không chạy `npm run typecheck` riêng trước build
+      - run: npm run build

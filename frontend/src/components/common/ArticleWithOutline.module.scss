@@ -46,7 +46,7 @@
 }
 
 .box {
-  color: var(--color-blue-600);
+  color: var(--brand);
 }
 
 .text2 {
@@ -129,8 +129,8 @@
 }
 
 .link6 {
-  background-color: var(--color-blue-50);
-  color: var(--color-blue-700);
+  background-color: var(--brand-soft);
+  color: var(--brand);
 }
 
 .link7 {
@@ -243,13 +243,13 @@
   }
 
   & a {
-    color: #1d4ed8;
+    color: var(--brand);
     text-underline-offset: 2px;
     text-decoration: underline;
   }
 
   & a:hover {
-    color: #1e40af;
+    color: var(--brand);
   }
 
   & img {
@@ -289,7 +289,7 @@
   & blockquote {
     color: #475569;
     background: #f8fafc;
-    border-left: 3px solid #93c5fd;
+    border-left: 3px solid var(--brand-line);
     margin: 1.25rem 0;
     padding: 0.75rem 1rem;
     font-style: italic;

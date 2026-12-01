@@ -57,7 +57,7 @@
 
   &:focus {
     outline: none;
-    border-color: #3092fa;
+    border-color: var(--brand);
     box-shadow: 0 0 0 4px #d5e9fe;
   }
 
@@ -117,13 +117,13 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: #f1f7fe;
+      background-color: var(--brand-soft);
     }
   }
 }
 
 .activeSuggestion {
-  background-color: #e2effd;
+  background-color: var(--brand-soft);
 }
 
 .empty {
@@ -162,10 +162,10 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: #f1f7fe;
+      background-color: var(--brand-soft);
 
       .schoolName {
-        color: #1168c3;
+        color: var(--brand);
       }
     }
   }
@@ -192,7 +192,7 @@
 .schoolName {
   min-width: 0;
   font-size: 1rem;
-  color: #5b8def;
+  color: var(--brand);
 }
 
 .so {
@@ -227,12 +227,12 @@
   height: 36px;
   border-radius: 999px;
   font-size: 1rem;
-  color: #5b8def;
+  color: var(--brand);
   cursor: pointer;
 
   @media (hover: hover) {
     &:hover {
-      background-color: #f1f7fe;
+      background-color: var(--brand-soft);
     }
   }
 
@@ -243,12 +243,12 @@
 }
 
 .filterLabel {
-  background-color: #3092fa;
+  background-color: var(--brand);
   color: #fff;
 
   @media (hover: hover) {
     &:hover {
-      background-color: #0a75e6;
+      background-color: var(--brand-active);
     }
   }
 }

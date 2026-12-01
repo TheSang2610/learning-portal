@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Loader2, Save } from "lucide-react";
 
 import RichTextEditor from "@/src/components/common/RichTextEditor";
-import SubjectPicker from "./SubjectPicker";
+import SchoolMajorSubjectPicker from "./SchoolMajorSubjectPicker";
 import { CONTENT_LIMIT, keyFromSubjectName } from "@/src/lib/document/file-info";
 import { getErrorMessage } from "@/src/services/apiHelper";
 import {
@@ -17,7 +17,7 @@ import {
 import styles from "./DocumentEditForm.module.scss";
 
 /**
- * Sua tieu de, mon hoc, noi dung cua tai lieu. Dung o trang ca nhan
+ * Sua tieu de, truong / nganh / mon hoc, noi dung cua tai lieu. Dung o trang ca nhan
  * (src/components/profile/MyDocuments.tsx) - noi duy nhat chu bai sua bai.
  *
  * KHONG doi file o day - theo chot voi chu du an: doi file thi phai xoa file
@@ -41,6 +41,8 @@ export default function DocumentEditForm({
   // KHOA truong - doi tu ten sau khi tai xong danh sach. "" = khong gan truong.
   const [schoolList, setSchoolList] = useState<DocumentUniversity[]>([]);
   const [school, setSchool] = useState("");
+  // _id nganh - co san tren tai lieu, khong phai doi tu ten. "" = khong gan.
+  const [major, setMajor] = useState(doc.nganhId ?? "");
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -92,6 +94,7 @@ export default function DocumentEditForm({
         description: content,
         monHoc: subject,
         truong: school,
+        nganh: school ? major : "",
       });
       onSave(recent);
     } catch (err) {
@@ -117,36 +120,18 @@ export default function DocumentEditForm({
         className={styles.o}
       />
 
-      <span id="sua-mon" className={styles.nhan}>
-        Môn học (chọn một hoặc nhiều)
-      </span>
-      <SubjectPicker
+      <SchoolMajorSubjectPicker
         subjectList={subjectList}
-        chon={subject}
-        toggleSelect={setSubject}
-        labelId="sua-mon"
+        schoolList={schoolList}
+        school={school}
+        setSchool={setSchool}
+        major={major}
+        setMajor={setMajor}
+        subjects={subject}
+        setSubjects={setSubject}
+        idPrefix={`sua-${doc._id}`}
+        classes={{ label: styles.nhan, subLabel: styles.subLabel, input: styles.o }}
       />
-
-      {schoolList.length > 0 && (
-        <>
-          <label htmlFor="sua-truong" className={styles.nhan}>
-            Trường đại học (không bắt buộc)
-          </label>
-          <select
-            id="sua-truong"
-            value={school}
-            onChange={(e) => setSchool(e.target.value)}
-            className={styles.o}
-          >
-            <option value="">— Không chọn trường —</option>
-            {schoolList.map((t) => (
-              <option key={t.key} value={t.key}>
-                {t.ten}
-              </option>
-            ))}
-          </select>
-        </>
-      )}
 
       <span className={styles.nhan}>Nội dung</span>
       <RichTextEditor

@@ -1,0 +1,119 @@
+// Khung tai lieu o trang chi tiet (DocumentPreview.tsx) - the trang bo goc lon,
+// tai lieu trai dai theo trang nhu ban xem cua Studocu.
+
+.frame {
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid #e6ebef;
+  background-color: #fff;
+  // Header + thanh dau trang dinh khong che khi cuon toi.
+  scroll-margin-top: calc(var(--site-header-h, 104px) + 86px);
+}
+
+// ---- chon tep (khi co nhieu tep)
+.filePicker {
+  display: flex;
+  gap: calc(var(--spacing) * 2);
+  overflow-x: auto;
+  border-bottom: 1px solid #e6ebef;
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 5);
+}
+
+.tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  max-width: 16rem;
+  border-radius: 999px;
+  border: 1px solid #d3d9e0;
+  background-color: #fff;
+  padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
+  font-size: 0.82rem;
+  color: #4c5966;
+  cursor: pointer;
+}
+
+.tabOn {
+  border-color: var(--brand);
+  background-color: var(--brand-soft);
+  color: var(--brand);
+}
+
+.tabNumber {
+  font-weight: 700;
+}
+
+.tabName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// ---- noi dung
+// PDF ve bang pdf.js (DocumentPreview.tsx): cung kieu "trang giay" voi DOCX
+// ben duoi - nen trang, trang can giua, ngan cach bang mot duong mong.
+.pdfWrapper {
+  background-color: #fff;
+  padding: calc(var(--spacing) * 6) 0;
+}
+
+.pdfPage {
+  display: block;
+  width: min(794px, calc(100% - 16px));
+  height: auto;
+  margin: 0 auto;
+  border-bottom: 1px solid #eef1f4;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+// Trai dai theo trang (khong cuon trong o rieng); tai lieu rat dai van doc
+// lien mach nhu mot trang web.
+.docx {
+  overflow-x: auto;
+}
+
+// docx-preview ve "trang giay" trong lop bao co nen xam rieng - doi sang nen
+// trang cua the, ngan cach trang bang mot duong mong.
+.canvas {
+  :global(.docx-wrapper) {
+    background-color: #fff;
+    padding: calc(var(--spacing) * 6) 0;
+  }
+
+  :global(.docx-wrapper > section.docx) {
+    margin: 0 auto;
+    box-shadow: none;
+    border-bottom: 1px solid #eef1f4;
+  }
+
+  :global(.docx-wrapper > section.docx:last-child) {
+    border-bottom: 0;
+  }
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--spacing) * 3);
+  min-height: 320px;
+  padding: calc(var(--spacing) * 8);
+  text-align: center;
+  font-size: 0.9rem;
+  color: #7a838c;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

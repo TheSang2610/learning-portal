@@ -279,6 +279,42 @@ $w-icon: 3rem;
   }
 }
 
+// So moi canh muc menu. Thu gon thanh ben thi chi con cham do o goc bieu tuong.
+.badge {
+  flex: none;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background-color: #ef4444;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  color: #fff;
+
+  .collapsed & {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    min-width: 8px;
+    height: 8px;
+    padding: 0;
+    font-size: 0;
+  }
+}
+
+.collapsed .item {
+  position: relative;
+}
+
+.headerEnd {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  gap: 8px;
+}
+
 .itemActive {
   background-color: $accent;
   font-weight: 500;

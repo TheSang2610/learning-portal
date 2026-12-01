@@ -6,6 +6,7 @@ const Document = require('../models/Document');
 const DocumentSubject = require('../models/DocumentSubject');
 const DocumentCategory = require('../models/DocumentCategory');
 const DocumentUniversity = require('../models/DocumentUniversity');
+const DocumentMajor = require('../models/DocumentMajor');
 const { normalizeSubject } = require('../utils/rankDocuments');
 const { mainNameKey, logoHopLe: isValidLogo } = require('../utils/universityName');
 const getCloudinary = require('../config/cloudinary');
@@ -43,14 +44,16 @@ const validateSchool = async (tho) => {
 // @route   GET /api/documents/truong
 const getSchools = async (req, res) => {
     try {
-        const [items, tally] = await Promise.all([
+        const [items, tally, majorTally] = await Promise.all([
             DocumentUniversity.find().sort({ thuTu: 1, ten: 1 }).lean(),
             Document.aggregate([
                 { $match: { ...VISIBLE, truongKey: { $gt: '' } } },
                 { $group: { _id: '$truongKey', so: { $sum: 1 } } },
             ]),
+            DocumentMajor.aggregate([{ $group: { _id: '$truong', so: { $sum: 1 } } }]),
         ]);
         const countByKey = new Map(tally.map((d) => [d._id, d.so]));
+        const majorsBySchool = new Map(majorTally.map((d) => [String(d._id), d.so]));
         res.json(items.map((t) => ({
             _id: t._id,
             key: t.key,
@@ -58,6 +61,7 @@ const getSchools = async (req, res) => {
             logo: t.logo || '',
             thuTu: t.thuTu,
             soTaiLieu: countByKey.get(t.key) || 0,
+            soNganh: majorsBySchool.get(String(t._id)) || 0,
         })));
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -94,19 +98,21 @@ const getSchool = async (req, res) => {
         const t = key ? await DocumentUniversity.findOne({ key }).lean() : null;
         if (!t) return res.status(404).json({ message: 'Không tìm thấy trường' });
 
-        const [schoolDocuments, all, tally, fieldList] = await Promise.all([
-            // Chi can khoa + ten mon cua tung bai; mot truong vai tram bai la cung.
-            Document.find({ ...VISIBLE, truongKey: key }).select('monHoc monHocKey').lean(),
+        const [schoolDocuments, all, tally, fieldList, majorList] = await Promise.all([
+            // Chi can khoa + ten mon + nganh cua tung bai; mot truong vai tram bai la cung.
+            Document.find({ ...VISIBLE, truongKey: key }).select('monHoc monHocKey nganhId').lean(),
             DocumentUniversity.find({ _id: { $ne: t._id } }).select('key ten logo thuTu').lean(),
             Document.aggregate([
                 { $match: { ...VISIBLE, truongKey: { $gt: '' } } },
                 { $group: { _id: '$truongKey', so: { $sum: 1 } } },
             ]),
             DocumentCategory.find().sort({ thuTu: 1, ten: 1 }).lean(),
+            DocumentMajor.find({ truong: t._id }).sort({ thuTu: 1, ten: 1 }).lean(),
         ]);
         const countByKey = new Map(tally.map((d) => [d._id, d.so]));
 
-        // Mon cua truong = danh muc admin dat + moi mon da co bai cua truong.
+        // Mon cua truong = danh muc admin dat + mon cua cac nganh trong truong
+        // + moi mon da co bai cua truong.
         // Ten: lay tu danh sach mon hien tai; mon da bi xoa thi lay ten ghi
         // trong bai.
         const countBySubject = new Map();
@@ -117,7 +123,26 @@ const getSchool = async (req, res) => {
                 if (!nameInPost.has(k)) nameInPost.set(k, (lesson.monHoc || [])[i] || k);
             });
         }
-        const subjectSlugKey = [...new Set([...(t.monHoc || []), ...countBySubject.keys()])];
+        const subjectSlugKey = [...new Set([
+            ...(t.monHoc || []),
+            ...majorList.flatMap((n) => n.monHoc || []),
+            ...countBySubject.keys(),
+        ])];
+
+        const countByMajor = new Map();
+        for (const lesson of schoolDocuments) {
+            if (lesson.nganhId) {
+                const id = String(lesson.nganhId);
+                countByMajor.set(id, (countByMajor.get(id) || 0) + 1);
+            }
+        }
+        const major = majorList.map((n) => ({
+            _id: n._id,
+            ten: n.ten,
+            key: n.key,
+            monHoc: n.monHoc || [],
+            soTaiLieu: countByMajor.get(String(n._id)) || 0,
+        }));
         const realSubjects = new Map(
             (await DocumentSubject.find({ key: { $in: subjectSlugKey } }).select('ten key nhom').lean())
                 .map((m) => [m.key, m]),
@@ -166,6 +191,7 @@ const getSchool = async (req, res) => {
             truong: { _id: t._id, key: t.key, ten: t.ten, logo: t.logo || '', thuTu: t.thuTu, soTaiLieu: countByKey.get(t.key) || 0 },
             monHoc: subject,
             linhVuc: field,
+            nganh: major,
             truongKhac: otherSchools,
         });
     } catch (error) {
@@ -279,6 +305,15 @@ const deleteSchool = async (req, res) => {
             { truongKey: t.key },
             { truong: '', truongKey: '' },
         );
+        // Nganh thuoc rieng truong nay - xoa theo; tai lieu chi bo gan nganh.
+        const majors = await DocumentMajor.find({ truong: t._id }).select('_id').lean();
+        if (majors.length) {
+            await Document.updateMany(
+                { nganhId: { $in: majors.map((n) => n._id) } },
+                { nganh: '', nganhId: null },
+            );
+            await DocumentMajor.deleteMany({ truong: t._id });
+        }
         await t.deleteOne();
         res.json({ message: 'Đã xóa trường', soTaiLieuDaGo: modifiedCount });
     } catch (error) {

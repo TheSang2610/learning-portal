@@ -20,6 +20,9 @@ export default function DocumentShelf({
   ds: items,
   chan: block = "luotTai",
   actions,
+  titleNode,
+  leadItem,
+  className = "",
 }: {
   id: string;
   tieuDe: string;
@@ -29,6 +32,12 @@ export default function DocumentShelf({
   chan?: "luotTai" | "thoiGian" | "phoBien";
   /** Nut phu canh hai nut truot, vd. "Xóa lịch sử". */
   actions?: ReactNode;
+  /** Tieu de hien ra thay cho chu `tieuDe` (vd. co lien ket ben trong). */
+  titleNode?: ReactNode;
+  /** O dung dau hang, truoc cac the (vd. "Khám phá thêm từ" o trang chi tiet). */
+  leadItem?: ReactNode;
+  /** Class them cho khung ngoai. */
+  className?: string;
 }) {
   const scroll = useRef<HTMLUListElement>(null);
   const [startCap, setStartCap] = useState(true);
@@ -58,14 +67,15 @@ export default function DocumentShelf({
     el.scrollBy({ left: direction * el.clientWidth * 0.9, behavior: "smooth" });
   };
 
-  if (!items.length) return null;
+  // Co o dau hang (vd. "Khám phá thêm") thi van hien du chua co the nao.
+  if (!items.length && !leadItem) return null;
 
   return (
-    <section aria-labelledby={`hang-${id}`} className={styles.hang}>
+    <section aria-labelledby={`hang-${id}`} className={`${styles.hang} ${className}`}>
       <div className={styles.dau}>
         <div className={styles.firstLetter}>
           <h2 id={`hang-${id}`} className={styles.tieuDe}>
-            {title}
+            {titleNode ?? title}
           </h2>
           {phu && <p className={styles.phu}>{phu}</p>}
         </div>
@@ -98,6 +108,7 @@ export default function DocumentShelf({
         className={`${styles.ds} ${!endCap ? styles.mo : ""}`}
         aria-labelledby={`hang-${id}`}
       >
+        {leadItem && <li className={`${styles.muc} ${styles.leadItem}`}>{leadItem}</li>}
         {items.map((d) => (
           <li key={d._id} className={styles.muc}>
             <DocumentCard doc={d} chan={block} />

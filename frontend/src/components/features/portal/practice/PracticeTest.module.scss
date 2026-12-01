@@ -102,8 +102,8 @@
 
   @media (hover: hover) {
     &:not(:disabled):hover {
-      border-color: var(--color-blue-500);
-      color: var(--color-blue-700);
+      border-color: var(--brand);
+      color: var(--brand);
     }
   }
 }
@@ -146,7 +146,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: var(--color-blue-800);
+      background-color: var(--brand-active);
     }
   }
 }
@@ -194,7 +194,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: var(--color-blue-800);
+      background-color: var(--brand-active);
     }
   }
 }
@@ -326,7 +326,7 @@
     &:not(:disabled):hover {
       .letter,
       .answerLetter {
-        border-color: var(--color-blue-500);
+        border-color: var(--brand);
       }
     }
   }
@@ -451,7 +451,7 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-blue-500);
+      border-color: var(--brand);
     }
   }
 }
@@ -511,7 +511,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: var(--color-blue-800);
+      background-color: var(--brand-active);
     }
   }
 }

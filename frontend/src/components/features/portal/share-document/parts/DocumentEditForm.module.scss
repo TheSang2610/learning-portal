@@ -6,7 +6,7 @@
   flex-direction: column;
   gap: calc(var(--spacing) * 2);
   border-radius: var(--radius-xl);
-  border: 1px solid var(--color-blue-200);
+  border: 1px solid var(--brand-line);
   background-color: #fff;
   padding: calc(var(--spacing) * 6);
 }
@@ -19,10 +19,16 @@
 }
 
 .nhan {
+  display: block;
   margin-top: calc(var(--spacing) * 2);
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--color-slate-700);
+}
+
+.subLabel {
+  font-weight: 400;
+  color: var(--color-slate-500);
 }
 
 .o {
@@ -37,7 +43,7 @@
 
   &:focus {
     outline: none;
-    border-color: var(--color-blue-500);
+    border-color: var(--brand);
     box-shadow: 0 0 0 3px rgb(59 130 246 / 0.12);
   }
 }
@@ -85,12 +91,12 @@
 }
 
 .saveButton {
-  background-color: var(--color-blue-600);
+  background-color: var(--brand);
   color: #fff;
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      background-color: var(--color-blue-700);
+      background-color: var(--brand-active);
     }
   }
 

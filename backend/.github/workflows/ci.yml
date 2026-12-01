@@ -1,0 +1,39 @@
+# CI backend: chạy trên PR vào develop/main và push lên develop/main.
+# Deploy do Vercel tự làm (preview cho mỗi PR), CI chỉ kiểm tra code.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Push mới lên cùng PR/nhánh thì huỷ lần chạy cũ
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Syntax check, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Test không phủ hết controllers/routes: kiểm cú pháp mọi file .js để file hỏng không lọt qua
+      - name: node --check mọi file .js
+        run: git ls-files -z '*.js' | xargs -0 -n1 node --check
+
+      - run: npm test

@@ -294,7 +294,7 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-blue-700);
+      border-color: var(--brand);
     }
   }
 }
@@ -317,8 +317,8 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-blue-300);
-      background-color: var(--color-blue-50);
+      border-color: var(--brand-line);
+      background-color: var(--brand-soft);
     }
   }
 
@@ -354,12 +354,12 @@
   // Chi the la link (khi da co trang lam bai) moi co hieu ung re chuot
   @media (hover: hover) {
     &:is(a):hover {
-      border-color: var(--color-blue-200);
+      border-color: var(--brand-line);
       box-shadow: 0 6px 18px #0f172b14;
       transform: translateY(-1px);
 
       .cardTip {
-        color: var(--color-blue-600);
+        color: var(--brand);
         transform: translateX(2px);
       }
     }

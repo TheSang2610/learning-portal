@@ -47,12 +47,17 @@ const {
     rejectOrder
 } = require('../controllers/adminOrderController');
 const { giftCourseToStudent } = require('../controllers/giftCourseController');
+const { getAdminActivity, markActivitySeen } = require('../controllers/adminActivityController');
 
 router.use(protect, admin);
 
 // ============ Dashboard ============
 router.get('/dashboard/statistics', getDashboardStatistics);
 router.get('/dashboard/activity', getDashboardActivity);
+
+// ============ Chuong thong bao quan tri ============
+router.get('/hoat-dong-moi', getAdminActivity);
+router.put('/hoat-dong-moi/da-xem', markActivitySeen);
 
 // ============ Users Management ============
 router.get('/users', getAllUsers);

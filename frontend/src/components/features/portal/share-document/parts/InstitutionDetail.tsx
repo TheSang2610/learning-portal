@@ -57,18 +57,31 @@ function SchoolLogo({ t, lon = false }: { t: DocumentUniversity; lon?: boolean }
 /**
  * Trang mot truong (/share-document/institution/<khoa>):
  *   dai dau (ten truong + o tim mon trong truong), duong dan,
+ *   nganh cua truong (bam vao = chi con mon cua nganh do),
  *   mon hoc cua truong tra theo chu cai (bam vao = tai lieu mon do cua truong),
  *   goi y / noi bat / xem gan day / moi dang cua truong, truong khac.
  */
 export default function InstitutionDetail({
   truong: school,
-  monHoc: subject,
+  monHoc: schoolSubjects,
   linhVuc: field = [],
+  nganh: majors = [],
   truongKhac: otherSchools,
 }: SchoolDetail) {
   const router = useRouter();
   const [keyword, setKeyword] = useState("");
   const [tab, setTab] = useState(POPULAR);
+  // _id nganh dang loc, "" = moi nganh.
+  const [majorId, setMajorId] = useState("");
+
+  const pickedMajor = majors.find((n) => n._id === majorId);
+  // Chon nganh thi chi con mon cua nganh do; cac bo loc chu cai / tim ben
+  // duoi chay tren danh sach da loc nay.
+  const subject = useMemo(() => {
+    if (!pickedMajor) return schoolSubjects;
+    const inMajor = new Set(pickedMajor.monHoc);
+    return schoolSubjects.filter((m) => inMajor.has(m.key));
+  }, [schoolSubjects, pickedMajor]);
 
   // Nhom mon theo chu cai dau, xep theo tieng Viet.
   const byLetter = useMemo(() => {
@@ -134,7 +147,12 @@ export default function InstitutionDetail({
           <h1 className={styles.tieuDe}>{school.ten}</h1>
           <p className={styles.figures}>
             <strong>{school.soTaiLieu}</strong> tài liệu &middot;{" "}
-            <strong>{subject.length}</strong> môn học
+            {majors.length > 0 && (
+              <>
+                <strong>{majors.length}</strong> ngành &middot;{" "}
+              </>
+            )}
+            <strong>{schoolSubjects.length}</strong> môn học
           </p>
 
           <form role="search" onSubmit={onSearch} className={styles.searchInput}>
@@ -202,11 +220,40 @@ export default function InstitutionDetail({
             </section>
           )}
 
+          {/* ================================================ nganh */}
+          {majors.length > 0 && (
+            <section aria-labelledby="nganh-cua-truong" className={styles.muc}>
+              <h2 id="nganh-cua-truong" className={styles.sectionTitle}>
+                Ngành ({majors.length})
+              </h2>
+              <div className={styles.letter} role="group" aria-label="Lọc môn theo ngành">
+                {[
+                  { _id: "", ten: "Tất cả ngành", soTaiLieu: school.soTaiLieu },
+                  ...majors,
+                ].map((n) => (
+                  <button
+                    key={n._id || "tat-ca"}
+                    type="button"
+                    aria-pressed={majorId === n._id}
+                    onClick={() => {
+                      setMajorId(n._id);
+                      setTab(POPULAR);
+                    }}
+                    className={`${styles.chu} ${majorId === n._id ? styles.filterLabel : ""}`}
+                  >
+                    {n.ten}
+                    {n.soTaiLieu > 0 && ` · ${n.soTaiLieu}`}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* ================================================ mon hoc */}
           <section aria-labelledby="mon-cua-truong" className={styles.muc}>
             <div className={styles.titleRow}>
               <h2 id="mon-cua-truong" className={styles.sectionTitle}>
-                Môn học ({subject.length})
+                {`${pickedMajor ? `Môn học ngành ${pickedMajor.ten}` : "Môn học"} (${subject.length})`}
               </h2>
               {school.soTaiLieu > 0 && (
                 <Link href={allPath({ truong: school.key })} className={styles.viewAll}>
@@ -216,7 +263,12 @@ export default function InstitutionDetail({
               )}
             </div>
 
-            {subject.length === 0 ? (
+            {subject.length === 0 && pickedMajor ? (
+              <div className={styles.trong}>
+                <p className={styles.inTitle}>Ngành {pickedMajor.ten} chưa có môn nào</p>
+                <p>Quản trị viên chưa thêm môn cho ngành này.</p>
+              </div>
+            ) : subject.length === 0 ? (
               <div className={styles.trong}>
                 <span className={styles.inShape} aria-hidden />
                 <p className={styles.inTitle}>Chưa có tài liệu nào của trường này</p>

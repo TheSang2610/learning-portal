@@ -1,9 +1,7 @@
 // Khu binh luan duoi trang chi tiet tai lieu.
 
 .khung {
-  margin-top: calc(var(--spacing) * 10);
-  border-top: 1px solid var(--color-slate-200);
-  padding-top: calc(var(--spacing) * 8);
+  // Khung trang bo goc boc ben ngoai (trang chi tiet) da lo le va vien.
 }
 
 .tieuDe {
@@ -42,7 +40,7 @@
 
   &:focus {
     outline: none;
-    border-color: var(--color-blue-500);
+    border-color: var(--brand);
     box-shadow: 0 0 0 3px rgb(59 130 246 / 0.12);
   }
 }
@@ -79,12 +77,12 @@
 }
 
 .sendButton {
-  background-color: var(--color-blue-600);
+  background-color: var(--brand);
   color: #fff;
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      background-color: var(--color-blue-700);
+      background-color: var(--brand-active);
     }
   }
 
@@ -115,7 +113,7 @@
 
 .loginLink {
   font-weight: 600;
-  color: var(--color-blue-700);
+  color: var(--brand);
   text-decoration: underline;
 }
 
@@ -178,8 +176,8 @@
 }
 
 .authorLabel {
-  background-color: #eef1fb;
-  color: var(--color-blue-700);
+  background-color: var(--brand-soft);
+  color: var(--brand);
 }
 
 .adminLabel {

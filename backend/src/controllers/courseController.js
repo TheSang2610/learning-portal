@@ -11,6 +11,7 @@ const Enrollment = require('../models/Enrollment');
 const CourseView = require('../models/CourseView');
 const { pickRecentViews } = require('../utils/recentViews');
 const Category = require('../models/categoryModel');
+const { summarizeCourses } = require('../utils/teachingStats');
 const { rankSuggestions } = require('../utils/rankSuggestions');
 const { phanTrang: paginate, fuzzyRegex } = require('../utils/queryParams');
 const { monthKey, incrementViewCount, compareTrending, fillTrending } = require('../utils/viewCount');
@@ -23,9 +24,9 @@ const POPULAR_ORDER = { luotXem: -1, studentsCount: -1, createdAt: -1 };
 //
 // Muc luc van giu nguyen: ten bai, thu tu, thoi luong - do la thu thuyet phuc
 // nguoi ta dang ky. Chi cat dung phan noi dung.
-const sendCourseForUser = async (courseDoc, user, res) => {
+const sendCourseForUser = async (courseDoc, user, res, extra = {}) => {
     const allowed = await canViewContent(courseDoc, user);
-    const copy = courseDoc.toObject();
+    const copy = { ...courseDoc.toObject(), ...extra };
 
     // Duoc xem: video kho kin doi sang link ky (utils/privateVideo.js).
     if (allowed) {
@@ -209,12 +210,29 @@ const getCourseById = async (req, res) => {
     }
 };
 
+// So lieu cho the "Giang vien" / "Don vi cung cap" o trang khoa hoc: dem tren
+// cac khoa DA XUAT BAN cua cung giang vien / don vi (utils/teachingStats.js).
+const teachingStatsFor = async (course) => {
+    const fields = 'studentsCount rating reviewsCount';
+    const instructorId = course.instructor?._id ?? course.instructor;
+    const providerId = course.provider?._id ?? course.provider;
+    const [byInstructor, byProvider] = await Promise.all([
+        instructorId ? Course.find({ isPublished: true, instructor: instructorId }).select(fields).lean() : [],
+        providerId ? Course.find({ isPublished: true, provider: providerId }).select(fields).lean() : [],
+    ]);
+    return {
+        instructorStats: instructorId ? summarizeCourses(byInstructor) : null,
+        providerStats: providerId ? summarizeCourses(byProvider) : null,
+    };
+};
+
 // @desc    Lấy chi tiết khóa học bằng Slug
 const getCourseBySlug = async (req, res) => {
     try {
         const course = await Course.findOne({ slug: req.params.slug, isPublished: true })
             .populate('instructor', 'name')
-            .populate('category', 'name')
+            // slug cho breadcrumb: link danh muc la /courses?category=<slug>.
+            .populate('category', 'name slug')
             .populate('provider')
             .populate('lessons')
             .populate({
@@ -237,7 +255,7 @@ const getCourseBySlug = async (req, res) => {
                     { upsert: true }
                 ).catch((err) => console.error('Loi ghi lich su xem:', err.message));
             }
-            await sendCourseForUser(course, req.user, res);
+            await sendCourseForUser(course, req.user, res, await teachingStatsFor(course));
         } else {
             res.status(404).json({ message: 'Không tìm thấy khóa học hoặc khóa học chưa được xuất bản.' });
         }

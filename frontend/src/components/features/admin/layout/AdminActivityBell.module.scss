@@ -1,0 +1,268 @@
+// Chuong quan tri kieu bang thong bao co tab. Mau chu dao lay tu --brand (dong
+// moi, tab dang chon, nen avatar chu viet tat); con lai la bang mau trung tinh
+// voi DashboardShell. Do chi dung cho con so "moi" - de mat nhin thay ngay.
+
+$ink: #0a0a0a;
+$text: #262626;
+$muted: #737373;
+$line: #e5e5e5;
+$accent: #f5f5f5;
+$alert: #ef4444;
+
+.box {
+  position: relative;
+}
+
+.trigger {
+  position: relative;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: $ink;
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: $accent;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a3a3a3;
+    outline-offset: 2px;
+  }
+}
+
+.count {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background-color: $alert;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  color: #fff;
+}
+
+// Rong ~440px tren may tinh, gan full be ngang tren dien thoai (chua 12px moi
+// ben). Cao toi da 70vh: chi danh sach cuon, tieu de va hang tab dung yen.
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  display: flex;
+  width: min(440px, calc(100vw - 24px));
+  max-height: 70vh;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid $line;
+  border-radius: 10px;
+  background-color: #fff;
+  box-shadow:
+    0 10px 30px -10px rgb(0 0 0 / 0.2),
+    0 2px 6px rgb(0 0 0 / 0.06);
+
+  // Man hep: nut chuong co the nam giua thanh dau trang, neo `right: 0` vao
+  // nut se day panel lo ra mep trai. Ghim vao khung nhin cho chac.
+  @media (max-width: 39.98rem) {
+    position: fixed;
+    top: calc(var(--site-header-h, 56px) + 8px);
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid $line;
+  padding: 10px 16px;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 600;
+  color: $ink;
+}
+
+.markAll {
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  font-size: 12px;
+  color: $muted;
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--brand);
+      text-decoration: underline;
+    }
+  }
+}
+
+// --- Hang tab -----------------------------------------------------------------
+
+// Tam muc khong vua mot hang: xuong dong thay vi giau tab cuoi sau thanh cuon.
+.tabs {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  border-bottom: 1px solid $line;
+  padding: 0 8px;
+}
+
+// Gach chan bang border-bottom trong suot: tab nao cung cao bang nhau, doi
+// tab chi doi mau, chu khong nhay.
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  padding: 10px 10px 8px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: $muted;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--brand);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a3a3a3;
+    outline-offset: -2px;
+  }
+}
+
+.tabActive {
+  border-bottom-color: var(--brand);
+  font-weight: 600;
+  color: var(--brand);
+}
+
+.tabCount {
+  min-width: 16px;
+  border-radius: 999px;
+  background-color: $alert;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  color: #fff;
+}
+
+// --- Danh sach -------------------------------------------------------------------
+
+// min-height: 0 de con cua .panel (flex cot, max-height) co lai va cuon ben
+// trong; thieu no thi danh sach bi cat mat phan duoi.
+.list {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  list-style: none;
+
+  > li + li {
+    border-top: 1px solid $line;
+  }
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  color: $text;
+  transition: background-color 0.15s;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: $accent;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a3a3a3;
+    outline-offset: -2px;
+  }
+}
+
+// Dong moi (tao sau lan cuoi mo muc): nen nhat mau chu dao. Dong cu nen trang.
+.unread,
+.unread:hover {
+  background-color: var(--brand-soft);
+}
+
+.avatarBg {
+  background-color: var(--brand);
+  color: #fff;
+}
+
+.body {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.message {
+  overflow-wrap: anywhere;
+
+  strong {
+    font-weight: 600;
+    color: $ink;
+  }
+}
+
+.source {
+  font-style: italic;
+  color: $muted;
+}
+
+.time {
+  font-size: 12px;
+  color: $muted;
+}
+
+.empty {
+  padding: 28px 16px;
+  font-size: 13px;
+  text-align: center;
+  color: $muted;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

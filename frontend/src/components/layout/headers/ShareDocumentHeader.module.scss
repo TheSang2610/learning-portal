@@ -71,7 +71,7 @@
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-blue-600);
+      color: var(--brand);
     }
   }
 }
@@ -79,7 +79,7 @@
 // Muc menu cua trang dang xem.
 .current {
   font-weight: 600;
-  color: var(--color-blue-600);
+  color: var(--brand);
 }
 
 // Logo chu - kieu cua logo "Learning Portal" (IndividualsHeader .box), mau

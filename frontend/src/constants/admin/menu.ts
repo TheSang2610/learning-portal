@@ -16,6 +16,7 @@ import {
   Library,
   MessageSquare,
   Newspaper,
+  Network,
   Palette,
   PenLine,
   PlusCircle,
@@ -89,6 +90,8 @@ export const ADMIN_NAV: ShellNavGroup[] = [
       { label: "Tài liệu chia sẻ", href: "/admin/documents", icon: FileText },
       { label: "Lĩnh vực", href: "/admin/document-categories", icon: Layers },
       { label: "Trường đại học", href: "/admin/document-universities", icon: School },
+      // Nganh cua tung truong - mon cua nganh chon tu danh muc mon chung.
+      { label: "Ngành", href: "/admin/document-majors", icon: Network },
       // Mon hoc cua kho tai lieu - khong phai danh muc khoa hoc.
       { label: "Môn học", href: "/admin/document-subjects", icon: Library },
     ],

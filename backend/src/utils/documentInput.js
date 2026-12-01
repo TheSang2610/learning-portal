@@ -44,4 +44,16 @@ const fixFileName = (name) => {
     return utf8.includes('�') ? s : utf8;
 };
 
-module.exports = { parseRawSubjects, fixFileName };
+/**
+ * So file mot lan dang. Tra chuoi loi (hien thang cho nguoi dung) hoac null.
+ * Dang moi chi nhan toi da `max` file (hien la 1 - kieu Studocu); khong kem
+ * file van hop le (bai huong dan chi co chu va anh).
+ */
+const uploadCountError = (count, max) => {
+    if (count <= max) return null;
+    return max === 1
+        ? 'Mỗi tài liệu chỉ đính kèm một file'
+        : `Tối đa ${max} file cho một tài liệu`;
+};
+
+module.exports = { parseRawSubjects, fixFileName, uploadCountError };

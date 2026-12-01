@@ -58,7 +58,7 @@
   color: #2f3e4e;
 
   &::after {
-    background-color: #5b8def;
+    background-color: var(--brand);
   }
 }
 
@@ -84,9 +84,9 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: #aad2ff;
-      background-color: #f1f7fe;
-      color: #1168c3;
+      border-color: var(--brand-line);
+      background-color: var(--brand-soft);
+      color: var(--brand);
     }
   }
 
@@ -105,12 +105,12 @@
   border: 1px solid #d3d9e0;
   padding: calc(var(--spacing) * 2.5);
   font-size: 1rem;
-  color: #3092fa;
+  color: var(--brand);
   cursor: pointer;
 
   @media (hover: hover) {
     &:hover {
-      background-color: #f1f7fe;
+      background-color: var(--brand-soft);
     }
   }
 }
@@ -132,7 +132,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: #f1f7fe;
+      background-color: var(--brand-soft);
 
       .ten {
         text-decoration: underline;
@@ -185,7 +185,7 @@
   overflow: hidden;
   font-size: 0.95rem;
   line-height: 1.35;
-  color: #5b8def;
+  color: var(--brand);
 }
 
 .mon {

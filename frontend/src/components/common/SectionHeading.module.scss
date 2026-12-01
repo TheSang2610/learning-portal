@@ -47,7 +47,7 @@
   line-height: var(--tw-leading, var(--text-sm--line-height));
   --tw-font-weight: var(--font-weight-semibold);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-blue-700);
+  color: var(--brand);
   transition-property:
     color,
     background-color,
@@ -77,7 +77,7 @@
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-blue-800);
+      color: var(--brand);
     }
   }
 

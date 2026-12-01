@@ -47,6 +47,44 @@
   --color-cta-hover: var(--color-blue-700, #1447e6);
 }
 
+/* Mau thuong hieu theo khu, cung mau voi chu logo (BrandLogo.module.scss):
+   Learning Platform (mac dinh), Learning Guide (/blog), Learning Document
+   (/share-document). Header, footer va layout cua tung khu gan data-brand;
+   nut dang nhap / dang ky va moi mau nhan khi hover deu doc cac bien nay.
+
+     --brand         chu, vien, nen dac (trang thai thuong va hover)
+     --brand-active  nen dac khi hover: khac --brand de nut van co phan hoi
+     --brand-soft    nen nhat khi hover (dong danh sach, the, chip)
+     --brand-line    vien nhat
+
+   Viet thang ma mau trong tung khoi, KHONG viet var(--brand) o bien phu:
+   var() trong bien tu dat duoc tinh mot lan tai phan tu khai bao, phan tu con
+   chi thua ke ket qua - doi --brand o khu con se khong keo theo bien phu.
+   Vien focus (outline, ring) giu mau xanh: tren hero nen do do, vien do do
+   se khong nhin thay. */
+:root,
+[data-brand="platform"] {
+  --brand: #155dfc;
+  --brand-active: #1447e6;
+  --brand-soft: #eff6ff;
+  --brand-line: #bedbff;
+}
+
+[data-brand="guide"] {
+  --brand: #c2185b;
+  --brand-active: #a5144d;
+  --brand-soft: #fbf1f5;
+  --brand-line: #edbace;
+}
+
+[data-brand="document"] {
+  --brand: #2a0316;
+  /* Mau nay gan nhu den: lam toi them thi khong thay hover, nen sang len. */
+  --brand-active: #56062c;
+  --brand-soft: #f7edf2;
+  --brand-line: #e1c1d1;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

@@ -6,6 +6,7 @@ import { BookOpen } from "lucide-react";
 import { MY_COURSES as C } from "@/src/constants/portal/my-courses-page";
 
 import { useMyCourses } from "./hooks/useMyCourses";
+import CourseRecommendations from "./parts/CourseRecommendations";
 import EnrolledCourseCard from "./parts/EnrolledCourseCard";
 import styles from "./MyCourses.module.scss";
 
@@ -68,6 +69,15 @@ export default function MyCourses() {
 
         <div className={styles.grid}>
           {!s.loading && s.query.map((g) => <EnrolledCourseCard key={g._id} g={g} />)}
+        </div>
+
+        {/* Goi y o duoi - ke ca khi chua ghi danh khoa nao, de trang khong trong.
+            Cho danh sach ghi danh tai xong moi goi: can biet khoa nao phai bo. */}
+        <div className={styles.recommend}>
+          <CourseRecommendations
+            enrolledIds={s.hasCourses.map((g) => g.course!._id)}
+            ready={!s.loading}
+          />
         </div>
       </div>
     </div>

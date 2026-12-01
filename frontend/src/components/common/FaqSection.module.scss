@@ -159,7 +159,7 @@
 }
 
 .label {
-  color: var(--color-blue-700);
+  color: var(--brand);
 }
 
 .label2 {
@@ -167,13 +167,13 @@
 
   @media (hover: hover) {
     &:is(:where(:global(.group)):hover *) {
-      color: var(--color-blue-700);
+      color: var(--brand);
     }
   }
 }
 
 .label3 {
-  background-color: var(--color-blue-600);
+  background-color: var(--brand);
   color: var(--color-white);
 }
 
@@ -183,8 +183,8 @@
 
   @media (hover: hover) {
     &:is(:where(:global(.group)):hover *) {
-      background-color: var(--color-blue-50);
-      color: var(--color-blue-600);
+      background-color: var(--brand-soft);
+      color: var(--brand);
     }
   }
 }

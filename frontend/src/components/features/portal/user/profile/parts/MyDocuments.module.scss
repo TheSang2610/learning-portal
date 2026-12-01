@@ -53,8 +53,8 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-blue-300);
-      color: var(--color-blue-700);
+      border-color: var(--brand-line);
+      color: var(--brand);
     }
   }
 }
@@ -135,7 +135,7 @@
 a.ten {
   @media (hover: hover) {
     &:hover {
-      color: var(--color-blue-700);
+      color: var(--brand);
     }
   }
 }

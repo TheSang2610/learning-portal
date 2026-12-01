@@ -33,7 +33,7 @@ $cao-header: 104px;
   color: #2f3e4e;
 
   a {
-    color: #5b8def;
+    color: var(--brand);
 
     @media (hover: hover) {
       &:hover {
@@ -182,7 +182,7 @@ $cao-header: 104px;
 
   &:focus {
     outline: none;
-    border-color: #3092fa;
+    border-color: var(--brand);
     box-shadow: 0 0 0 4px #d5e9fe;
   }
 
@@ -242,10 +242,10 @@ $cao-header: 104px;
 }
 
 .pickedFilter {
-  border-color: #3092fa;
-  background-color: #e2effd;
+  border-color: var(--brand);
+  background-color: var(--brand-soft);
   font-weight: 600;
-  color: #1168c3;
+  color: var(--brand);
 }
 
 .clearAll {
@@ -297,12 +297,12 @@ $cao-header: 104px;
   padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
   font-size: 0.85rem;
   font-weight: 500;
-  color: #5b8def;
+  color: var(--brand);
   cursor: pointer;
 
   @media (hover: hover) {
     &:hover {
-      background-color: #f1f7fe;
+      background-color: var(--brand-soft);
     }
   }
 }
@@ -411,7 +411,7 @@ $cao-header: 104px;
 
   &:focus {
     outline: none;
-    border-color: #3092fa;
+    border-color: var(--brand);
     box-shadow: 0 0 0 3px #d5e9fe;
   }
 

@@ -8,6 +8,7 @@ guardObjectIds(router);
 
 const {
     getPosts,
+    getTags,
     getTopics,
     getPostBySlug,
     createPost,
@@ -24,11 +25,12 @@ const { setCache } = require('../middlewares/cacheControl');
 // ---------------------------------------------------------------------------
 // DOC: mo cho tat ca.
 //
-// '/topics' phai dat TRUOC '/:slug', neu khong Express se coi "topics" la mot
-// slug bai viet va tra ve 404.
+// '/topics' va '/tags' phai dat TRUOC '/:slug', neu khong Express se coi
+// "topics" / "tags" la mot slug bai viet va tra ve 404.
 // ---------------------------------------------------------------------------
 router.get('/', setCache(60), getPosts);
 router.get('/topics', setCache(300), getTopics);
+router.get('/tags', setCache(300), getTags);
 
 // ---------------------------------------------------------------------------
 // KHU QUAN TRI: dat TRUOC '/:slug'.

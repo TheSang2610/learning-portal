@@ -10,7 +10,7 @@ import {
   type DocumentSubject,
   type DocumentUniversity,
 } from "@/src/services/document";
-import SubjectPicker from "./SubjectPicker";
+import SchoolMajorSubjectPicker from "./SchoolMajorSubjectPicker";
 import {
   ALLOWED_EXTENSIONS,
   CONTENT_LIMIT,
@@ -31,10 +31,11 @@ export interface DocumentUploadFormHandle {
 const fileExtensionOf = (name: string) => name.split(".").pop()?.toLowerCase() ?? "";
 
 /**
- * Form dang tai lieu: tieu de, 1-5 mon, noi dung (TipTap), 1-5 file.
+ * Form dang tai lieu: tieu de, truong -> nganh -> 1-5 mon, noi dung (TipTap),
+ * 0-1 file (kieu Studocu: mot tai lieu mot file).
  *
  * Dung chung o trang chu khu tai lieu (/share-document - mo khi tha file vao
- * dai dau trang) va trang tat ca tai lieu (/share-document/browse - nut "Dang
+ * dai dau trang) va trang tat ca tai lieu (/share-document/all-document - nut "Dang
  * tai lieu"). Chi hien cho nguoi DA dang nhap - trang cha tu kiem.
  */
 export default function DocumentUploadForm({
@@ -57,11 +58,13 @@ export default function DocumentUploadForm({
   // KHOA cac mon da chon (1-5).
   const [subject, setSubject] = useState<string[]>([]);
   const [content, setContent] = useState("");
-  // 1-5 file, dung thu tu se hien (chuong 1, 2, 3...).
+  // 0 hoac 1 file - giu dang mang cho khop createDocument.
   const [dsFile, setDsFile] = useState<File[]>([]);
   // Truong dai hoc - khong bat buoc. KHOA truong, "" = khong chon.
   const [schoolList, setSchoolList] = useState<DocumentUniversity[]>([]);
   const [school, setSchool] = useState(defaultSchool);
+  // Nganh cua truong tren - _id, "" = khong chon.
+  const [major, setMajor] = useState("");
 
   useEffect(() => {
     let cancel = false;
@@ -79,14 +82,18 @@ export default function DocumentUploadForm({
   const [sending, setSending] = useState(false);
   const [formError, setFormError] = useState("");
   const [success, setSuccess] = useState("");
+  // Bao nhe (khong phai loi): tha nhieu file thi chi lay file dau.
+  const [notice, setNotice] = useState("");
 
   /**
-   * Them file vao danh sach (khong thay the). File sai dinh dang / qua nang
-   * bi bo va noi ro ten; qua 5 file thi chi lay cho du 5 va bao so bi bo.
+   * Chon file cho tai lieu. Moi tai lieu chi MOT file (MAX_FILES = 1): chon /
+   * tha nhieu file thi lay file hop le dau tien va bao nhe; chon lai thi thay
+   * file cu. File sai dinh dang / qua nang bi bo va noi ro ten.
    */
   const themFile = (recent: File[]) => {
     setFormError("");
     setSuccess("");
+    setNotice("");
     const errorMessage: string[] = [];
     const isValid = recent.filter((f) => {
       if (!ALLOWED_EXTENSIONS.includes(fileExtensionOf(f.name))) {
@@ -100,19 +107,12 @@ export default function DocumentUploadForm({
       return true;
     });
 
-    setDsFile((old) => {
-      // Bo file trung (cung ten + cung dung luong) - chon lai lan hai la chuyen hay gap.
-      const missing = isValid.filter(
-        (f) => !old.some((c) => c.name === f.name && c.size === f.size),
-      );
-      const stillWaiting = MAX_FILES - old.length;
-      if (missing.length > stillWaiting) {
-        errorMessage.push(
-          `chỉ đính kèm tối đa ${MAX_FILES} file, đã bỏ ${missing.length - stillWaiting} file`,
-        );
+    if (isValid.length) {
+      setDsFile(isValid.slice(0, MAX_FILES));
+      if (recent.length > MAX_FILES) {
+        setNotice(`Mỗi tài liệu chỉ nhận một file — đã lấy "${isValid[0].name}".`);
       }
-      return [...old, ...missing.slice(0, Math.max(0, stillWaiting))];
-    });
+    }
     if (errorMessage.length) setFormError(`Không thêm được: ${errorMessage.join("; ")}.`);
   };
 
@@ -152,12 +152,14 @@ export default function DocumentUploadForm({
         monHoc: subject,
         files: dsFile,
         truong: school,
+        nganh: major,
       });
       setTitle("");
       setSubject([]);
       setContent("");
       setDsFile([]);
       setSchool("");
+      setMajor("");
       setSuccess("Đã đăng tài liệu. Cảm ơn bạn đã chia sẻ!");
       onPosted?.();
     } catch (err) {
@@ -174,7 +176,8 @@ export default function DocumentUploadForm({
         <div>
           <h2 className={styles.heading}>Đăng tài liệu của bạn</h2>
           <p className={styles.text4}>
-            Mọi người đều xem và tải được tài liệu bạn chia sẻ.
+            Mọi người xem trước được tài liệu bạn chia sẻ; thành viên đã đăng nhập tải về
+            được.
           </p>
         </div>
         <button
@@ -203,43 +206,23 @@ export default function DocumentUploadForm({
           <p className={styles.text5}>{title.length}/200</p>
         </div>
 
-        <div>
-          <span id="mon-hoc" className={styles.fieldLabel}>
-            Môn học <span className={styles.label}>*</span>
-            <span className={styles.subLabel}> — chọn một hoặc nhiều, tối đa 5</span>
-          </span>
-          {/* CHON trong danh sach admin quan ly, khong go tu do: go tu do thi mot
-              mon ra nhieu cach viet va bo loc theo mon thanh vo dung. Gia tri
-              gui di la KHOA mon; may chu tra lai ten chuan tu danh sach. */}
-          <SubjectPicker
-            subjectList={subjectList}
-            chon={subject}
-            toggleSelect={setSubject}
-            labelId="mon-hoc"
-          />
-        </div>
-
-        {schoolList.length > 0 && (
-          <div>
-            <label htmlFor="truong-dh" className={styles.fieldLabel}>
-              Trường đại học
-              <span className={styles.subLabel}> — không bắt buộc</span>
-            </label>
-            <select
-              id="truong-dh"
-              value={school}
-              onChange={(e) => setSchool(e.target.value)}
-              className={styles.input}
-            >
-              <option value="">— Không chọn trường —</option>
-              {schoolList.map((t) => (
-                <option key={t.key} value={t.key}>
-                  {t.ten}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+        <SchoolMajorSubjectPicker
+          subjectList={subjectList}
+          schoolList={schoolList}
+          school={school}
+          setSchool={setSchool}
+          major={major}
+          setMajor={setMajor}
+          subjects={subject}
+          setSubjects={setSubject}
+          idPrefix="dang"
+          classes={{
+            label: styles.fieldLabel,
+            subLabel: styles.subLabel,
+            input: styles.input,
+            required: styles.label,
+          }}
+        />
 
         <div>
           <label htmlFor="noi-dung" className={styles.fieldLabel}>
@@ -263,16 +246,15 @@ export default function DocumentUploadForm({
             File đính kèm
             <span className={styles.subLabel}>
               {" "}
-              — không bắt buộc, tối đa {MAX_FILES} file, vd. chương 1, 2, 3…
+              — không bắt buộc, một file cho mỗi tài liệu
             </span>
           </span>
 
-          {/* Moi file mot dong, dung thu tu se hien o trang chi tiet. */}
+          {/* File da chon (toi da mot). */}
           {dsFile.length > 0 && (
             <ol className={styles.dsFile}>
               {dsFile.map((f, i) => (
                 <li key={`${f.name}-${f.size}`} className={styles.card2}>
-                  <span className={styles.index}>{i + 1}</span>
                   <FileText size={20} className={styles.box3} />
                   <div className={styles.box4}>
                     <p className={styles.text8}>{f.name}</p>
@@ -294,12 +276,9 @@ export default function DocumentUploadForm({
           {dsFile.length < MAX_FILES && (
             <label htmlFor="file-tai-lieu" className={styles.fieldLabel2}>
               <Upload size={24} className={styles.box5} />
-              <span className={styles.label2}>
-                {dsFile.length ? "Thêm file" : "Bấm để chọn file"}
-              </span>
+              <span className={styles.label2}>Bấm để chọn file</span>
               <span className={styles.label3}>
-                PDF, DOC hoặc DOCX &middot; mỗi file tối đa {MAX_MB}MB &middot; còn{" "}
-                {MAX_FILES - dsFile.length} chỗ
+                Một file PDF, DOC hoặc DOCX &middot; tối đa {MAX_MB}MB
               </span>
             </label>
           )}
@@ -307,7 +286,6 @@ export default function DocumentUploadForm({
             id="file-tai-lieu"
             type="file"
             accept=".pdf,.doc,.docx"
-            multiple
             className={styles.input2}
             onChange={(e) => {
               themFile(Array.from(e.target.files ?? []));
@@ -321,6 +299,11 @@ export default function DocumentUploadForm({
       {formError && (
         <p role="alert" className={styles.text10}>
           {formError}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className={styles.suggest}>
+          {notice}
         </p>
       )}
       {success && (

@@ -1,0 +1,100 @@
+// Popup "Tải tài liệu này?" khi khach bam tai (DownloadLoginDialog.tsx).
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60; // tren header (50) va thanh tai lieu (30)
+  display: grid;
+  place-items: center;
+  background-color: rgb(10 10 10 / 0.55);
+  padding: calc(var(--spacing) * 4);
+}
+
+.dialog {
+  position: relative;
+  width: 100%;
+  max-width: 25rem;
+  border-radius: 20px;
+  background-color: #fff;
+  padding: calc(var(--spacing) * 8);
+  box-shadow: 0 20px 50px rgb(15 23 42 / 0.25);
+}
+
+.close {
+  position: absolute;
+  top: calc(var(--spacing) * 5);
+  right: calc(var(--spacing) * 5);
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: #2f3e4e;
+  cursor: pointer;
+}
+
+.title {
+  padding-right: calc(var(--spacing) * 8);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #0a0a0a;
+}
+
+.description {
+  margin-top: calc(var(--spacing) * 3);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #4c5966;
+}
+
+.primaryButton {
+  margin-top: calc(var(--spacing) * 6);
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--spacing) * 2);
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--brand);
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--brand-active);
+    }
+  }
+
+  &:focus-visible {
+    outline: 3px solid #0a0a0a;
+    outline-offset: 2px;
+  }
+}
+
+.foot {
+  margin-top: calc(var(--spacing) * 6);
+  border-top: 1px solid #e6ebef;
+  padding-top: calc(var(--spacing) * 5);
+  text-align: center;
+  font-size: 0.88rem;
+  color: #4c5966;
+}
+
+.link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--brand);
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}

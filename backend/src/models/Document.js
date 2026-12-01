@@ -1,8 +1,12 @@
 const mongoose = require('mongoose');
 
-// Mot bai chia se duoc toi da 5 file (vd. chuong 1..5) va gan toi da 5 mon
-// (vd. "Toán", "Toán cao cấp", "Toán rời rạc").
-const MAX_FILES = 5;
+// Kieu Studocu: moi tai lieu DANG MOI chi kem MOT file (MAX_UPLOAD_FILES) -
+// bam "Tải về" la tai dung file do. Truoc day mot bai kem toi da 5 file (vd.
+// chuong 1..5); tai lieu cu nhu vay van con trong CSDL, nen validator cua model
+// giu tran rong hon (MAX_FILES_STORED) - sua tieu de mot tai lieu cu 3 file
+// van luu duoc. Gan toi da 5 mon (vd. "Toán", "Toán cao cấp", "Toán rời rạc").
+const MAX_FILES_STORED = 5;
+const MAX_UPLOAD_FILES = 1;
 const MAX_SUBJECTS = 5;
 
 // Mot file dinh kem. _id: false - file khong co trang rieng, duoc goi theo VI
@@ -44,8 +48,8 @@ const documentSchema = new mongoose.Schema({
     files: {
         type: [fileSchema],
         validate: {
-            validator: (v) => Array.isArray(v) && v.length <= MAX_FILES,
-            message: `Mỗi tài liệu có tối đa ${MAX_FILES} file`,
+            validator: (v) => Array.isArray(v) && v.length <= MAX_FILES_STORED,
+            message: `Mỗi tài liệu có tối đa ${MAX_FILES_STORED} file`,
         },
     },
 
@@ -114,6 +118,22 @@ const documentSchema = new mongoose.Schema({
         index: true
     },
 
+    // Nganh cua truong tren - khong bat buoc, va chi co khi da chon truong.
+    // Chep ten (nganh) kem khoa ngoai (nganhId) - cung cach truong / truongKey:
+    // hien ra khong can join. Doi ten nganh thi documentMajorController cap
+    // nhat lai `nganh` cua cac tai lieu. Tai lieu cu khong co hai truong nay
+    // thi lay mac dinh ('' / null) - khong can migrate.
+    nganh: {
+        type: String,
+        default: ''
+    },
+    nganhId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'DocumentMajor',
+        default: null,
+        index: true
+    },
+
     // Admin an tai lieu (vi pham, sai noi dung) ma chua xoa han. Tai lieu an
     // bien mat khoi MOI duong cong khai - danh sach, chi tiet, file, goi y, lich
     // su, dem mon - chi con thay trong trang quan tri.
@@ -135,5 +155,6 @@ documentSchema.index({ createdAt: -1 });
 documentSchema.index({ title: 'text', description: 'text' });
 
 module.exports = mongoose.model('Document', documentSchema);
-module.exports.MAX_FILES = MAX_FILES;
+module.exports.MAX_FILES_STORED = MAX_FILES_STORED;
+module.exports.MAX_UPLOAD_FILES = MAX_UPLOAD_FILES;
 module.exports.MAX_SUBJECTS = MAX_SUBJECTS;

@@ -15,7 +15,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: #f1f7fe;
+      background-color: var(--brand-soft);
 
       .tieuDe {
         text-decoration: underline;
@@ -23,7 +23,7 @@
       }
 
       .imageBackground {
-        background-color: #e2effd;
+        background-color: var(--brand-soft);
       }
     }
   }
@@ -90,7 +90,7 @@
   font-size: 0.98rem;
   font-weight: 500;
   line-height: 1.5;
-  color: #3092fa;
+  color: var(--brand);
 }
 
 .loai {
@@ -157,8 +157,8 @@
 }
 
 .activeSaveButton {
-  border-color: #3092fa;
-  background-color: #3092fa;
+  border-color: var(--brand);
+  background-color: var(--brand);
   color: #fff;
 }
 

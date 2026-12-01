@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Sparkles } from "lucide-react";
 
-import CourseCard from "@/src/components/common/CourseCard";
+import CourseRow from "@/src/components/common/CourseRow";
 import { getCourseSuggestions, type SuggestedCourse } from "@/src/services/course";
 
-import styles from "./CourseSuggestions.module.scss";
 interface Props {
   soLuong?: number;
   /** Co gia tri -> goi y KHOA LIEN QUAN voi khoa nay, dung o trang chi tiet. */
@@ -47,35 +45,15 @@ export default function CourseSuggestions({ soLuong: count = 6, courseId }: Prop
   if (!done || list.length === 0) return null;
 
   return (
-    <section className={styles.section}>
-      <div className={styles.row}>
-        <Sparkles size={20} className={styles.box} />
-        <h2 className={styles.heading}>
-          {courseId
-            ? "Khóa học liên quan"
-            : personalized
-              ? "Gợi ý cho bạn"
-              : "Đang được quan tâm"}
-        </h2>
-      </div>
-
-      {/* 2 cot tu dien thoai tro len: mot cot thi the qua to va phai cuon rat
-          lau moi het sau khoa. Bon cot chi tu lg de the khong bi bop hep. */}
-      <div className={styles.grid}>
-        {list.map((k) => (
-          <div key={k._id} className={styles.col}>
-            <CourseCard khoa={k} sizes="(max-width: 768px) 50vw, 25vw" />
-
-            {/* Ly do goi y. Day la phan dang gia nhat cua ca muc: mot goi y
-                khong noi duoc vi sao thi nguoi dung doc no nhu quang cao.
-
-                Chi hien khi ly do CU THE (goiYCuThe). Cau chung ("Đang được
-                nhiều người học") khoa nao cung giong nhau - lap lai duoi sau,
-                bay the khong noi them dieu gi, chi lam rot trang. */}
-            {k.goiYCuThe && <p className={styles.text}>{k.viSaoGoiY}</p>}
-          </div>
-        ))}
-      </div>
-    </section>
+    <CourseRow
+      title={
+        courseId
+          ? "Khóa học liên quan"
+          : personalized
+            ? "Gợi ý cho bạn"
+            : "Đang được quan tâm"
+      }
+      courses={list}
+    />
   );
 }

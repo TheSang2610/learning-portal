@@ -91,6 +91,11 @@
   min-width: 0;
 }
 
+// O dau hang (vd. "Khám phá thêm") rong gap doi mot the.
+.leadItem {
+  grid-column: span 2;
+}
+
 @media (max-width: 64rem) {
   .ds {
     grid-auto-columns: calc((100% - 3 * var(--khoang)) / 4.2);
@@ -117,12 +122,12 @@
   padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
   font-size: 0.85rem;
   font-weight: 500;
-  color: #5b8def;
+  color: var(--brand);
   cursor: pointer;
 
   @media (hover: hover) {
     &:hover {
-      background-color: #f1f7fe;
+      background-color: var(--brand-soft);
     }
   }
 }

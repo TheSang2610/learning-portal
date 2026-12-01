@@ -171,7 +171,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: var(--color-blue-700);
+      background-color: var(--brand-active);
     }
   }
 }
@@ -358,7 +358,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: var(--color-blue-700);
+      background-color: var(--brand-active);
     }
   }
 }
@@ -407,4 +407,11 @@
   transition-property: all;
   transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
   transition-duration: var(--tw-duration, var(--default-transition-duration));
+}
+
+// Khu goi y duoi danh sach khoa da ghi danh (parts/CourseRecommendations).
+.recommend {
+  margin-top: calc(var(--spacing) * 12);
+  border-top: 1px solid var(--color-slate-200);
+  padding-top: calc(var(--spacing) * 4);
 }

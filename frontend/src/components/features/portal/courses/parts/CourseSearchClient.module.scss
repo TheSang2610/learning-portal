@@ -75,7 +75,7 @@
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-blue-600);
+      color: var(--brand);
     }
   }
 }
@@ -165,8 +165,8 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-blue-500);
-      color: var(--color-blue-600);
+      border-color: var(--brand);
+      color: var(--brand);
     }
   }
 

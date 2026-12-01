@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { parseRawSubjects, fixFileName } = require('./documentInput');
+const { parseRawSubjects, fixFileName, uploadCountError } = require('./documentInput');
 
 test('docDsMonTho: chuoi JSON tu form multipart', () => {
     assert.deepStrictEqual(parseRawSubjects('["toan","toan roi rac"]'), ['toan', 'toan roi rac']);
@@ -34,4 +34,15 @@ test('suaTenFile: ten da dung va ten ASCII giu nguyen', () => {
 test('suaTenFile: ten Latin-1 that (khong phai UTF-8 hong) giu nguyen', () => {
     // "café.pdf" go bang Latin-1 that - doc lai UTF-8 se ra ky tu loi.
     assert.strictEqual(fixFileName('café.pdf'), 'café.pdf');
+});
+
+test('uploadCountError: 0 hoac 1 file hop le, 2 file bi chan khi chi nhan mot', () => {
+    assert.strictEqual(uploadCountError(0, 1), null);
+    assert.strictEqual(uploadCountError(1, 1), null);
+    assert.strictEqual(uploadCountError(2, 1), 'Mỗi tài liệu chỉ đính kèm một file');
+});
+
+test('uploadCountError: gioi han lon hon 1 thi noi so file', () => {
+    assert.strictEqual(uploadCountError(3, 5), null);
+    assert.strictEqual(uploadCountError(6, 5), 'Tối đa 5 file cho một tài liệu');
 });

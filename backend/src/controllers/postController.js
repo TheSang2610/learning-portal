@@ -7,6 +7,7 @@ const { createSlug, splitTags } = require('../utils/textUtils');
 const { normalizeContent, stripTags } = require('../utils/postHtml');
 const getCloudinary = require('../config/cloudinary');
 const { uploadToCloudinary } = require('../utils/uploadCloud');
+const { postSort, tagLimit, tagCloudPipeline } = require('../utils/postQuery');
 
 // Bang dung gioi han cua truong content trong model.
 const MAX_CONTENT = 120000;
@@ -28,7 +29,7 @@ async function uniqueSlug(title) {
 }
 
 // @desc    Danh sach bai viet (cong khai)
-// @route   GET /api/posts?page=1&limit=10&topic=ai-llm&tag=react&q=...
+// @route   GET /api/posts?page=1&limit=10&topic=ai-llm&tag=react&q=...&sort=views
 const getPosts = async (req, res) => {
     try {
         const { trang: page, soDong: limit, skip: skip } = paginate(req.query, {
@@ -47,13 +48,24 @@ const getPosts = async (req, res) => {
             Post.find(filter)
                 .select(LIST_FIELDS)
                 .populate('author', 'name avatar role')
-                .sort({ createdAt: -1 })
+                // Mac dinh moi nhat truoc; ?sort=views cho khu "Doc nhieu nhat".
+                .sort(postSort(req.query.sort))
                 .skip(skip)
                 .limit(limit),
             Post.countDocuments(filter),
         ]);
 
         res.json({ posts, total, page, totalPages: Math.ceil(total / limit) || 1 });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// @desc    Cac the dung nhieu nhat kem so bai (khung "Chu de noi bat" o /blog)
+// @route   GET /api/posts/tags?limit=10
+const getTags = async (req, res) => {
+    try {
+        res.json(await Post.aggregate(tagCloudPipeline(tagLimit(req.query.limit))));
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -346,6 +358,7 @@ const uploadPostImage = async (req, res) => {
 
 module.exports = {
     getPosts,
+    getTags,
     getTopics,
     getPostBySlug,
     createPost,

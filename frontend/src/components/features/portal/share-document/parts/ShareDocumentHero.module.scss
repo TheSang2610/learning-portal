@@ -60,7 +60,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: #eef2fb;
+      background-color: var(--brand-soft);
     }
   }
 
@@ -72,8 +72,8 @@
 
 // Dang keo file ngang qua: doi mau ro rang de nguoi dung biet tha duoc.
 .dragDropZone {
-  background-color: #e5edff;
-  border-bottom-color: var(--color-blue-500);
+  background-color: var(--brand-soft);
+  border-bottom-color: var(--brand);
 }
 
 .uploadIcon {
@@ -95,7 +95,7 @@
 
 .pickFile {
   font-weight: 700;
-  color: var(--color-blue-600);
+  color: var(--brand);
 }
 
 .dropNote {
@@ -163,8 +163,8 @@
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-blue-400);
-      color: var(--color-blue-700);
+      border-color: var(--brand);
+      color: var(--brand);
     }
   }
 }
@@ -176,13 +176,13 @@
   width: 36px;
   height: 36px;
   border-radius: 999px;
-  background-color: var(--color-blue-600);
+  background-color: var(--brand);
   color: #fff;
   cursor: pointer;
 
   @media (hover: hover) {
     &:hover {
-      background-color: var(--color-blue-700);
+      background-color: var(--brand-active);
     }
   }
 }
