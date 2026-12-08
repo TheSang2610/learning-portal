@@ -6,6 +6,7 @@ const assert = require('node:assert');
 process.env.NGAN_HANG = 'MB';
 process.env.SO_TAI_KHOAN = '0123456789';
 process.env.TEN_TAI_KHOAN = 'NGUYEN VAN A';
+process.env.TAI_KHOAN_AO = '';
 
 const { daCauHinh: isConfigured, anhQR: qrImage, transferInfo } = require('./payment');
 

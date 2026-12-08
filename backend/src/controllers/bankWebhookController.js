@@ -3,7 +3,7 @@ const { isValid, daCauHinh: isConfigured } = require('../config/bankWebhook');
 const { extractOrderCode, isPaidEnough, parseBankCredits } = require('../utils/matchBankTransfer');
 const Order = require('../models/Order');
 const { unlockOrder } = require('./adminOrderController');
-const { transferInfo } = require('../config/payment');
+const { ownAccounts } = require('../config/payment');
 
 /**
  * Nhan bao co tu ngan hang va tu mo khoa don hang ngay khi tien ve.
@@ -82,8 +82,7 @@ const processBankCredit = async (bc) => {
     // Mot tai khoan Casso co the theo doi nhieu tai khoan ngan hang (vd. ca tai
     // khoan nhan tien cua infinity-store) va gui het ve moi webhook. Tien vao
     // tai khoan KHAC tai khoan nhan hoc phi thi khong phai tien don hang.
-    const ownAccount = transferInfo({}).soTaiKhoan;
-    if (bc.soTaiKhoan && ownAccount && bc.soTaiKhoan !== ownAccount) {
+    if (bc.soTaiKhoan && !ownAccounts().includes(bc.soTaiKhoan)) {
         return { xuLy: 'bo_qua', ghiChu: `Tiền vào tài khoản khác (${bc.soTaiKhoan}), không phải tài khoản nhận học phí` };
     }
 

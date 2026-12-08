@@ -17,6 +17,10 @@
 // dung ma nao cung duoc.
 const BANK = process.env.NGAN_HANG || 'BIDV';
 const ACCOUNT_NUMBER = process.env.SO_TAI_KHOAN || '1810408755';
+// Tai khoan ao (VA) BIDV do SePay cap. SePay CHI thay tien chuyen vao VA - chuyen
+// thang vao so chinh thi khong co bao co nao, don nam pending toi het han (08/12/2026
+// QR in so chinh nen webhook im lang). QR in VA; dat TAI_KHOAN_AO= rong de in so chinh.
+const QR_ACCOUNT = process.env.TAI_KHOAN_AO ?? '96247SANG2610';
 
 // VietQR in ten chu tai khoan len anh, va ngan hang doi chieu KHONG DAU chu in
 // hoa - go co dau vao thi anh hien sai chinh ta so voi ten that tren tai khoan.
@@ -51,13 +55,13 @@ const qrImage = ({ soTien: amount, noiDung: content }) => {
     // nam trong du lieu ma QR de app ngan hang tu dien vao. Nen trang thanh
     // toan van phai hien ma don bang chu kem nut sao chep, cho nguoi khong
     // quet duoc QR: thieu ma do thi tien ve toi noi ma khong khop don nao.
-    return `https://img.vietqr.io/image/${BANK}-${ACCOUNT_NUMBER}-compact2.jpg?${tham}`;
+    return `https://img.vietqr.io/image/${BANK}-${QR_ACCOUNT || ACCOUNT_NUMBER}-compact2.jpg?${tham}`;
 };
 
 /** Phan thong tin chuyen khoan gui cho giao dien. Khong co gi bi mat o day. */
 const transferInfo = ({ soTien: amount, noiDung: content }) => ({
     nganHang: BANK,
-    soTaiKhoan: ACCOUNT_NUMBER,
+    soTaiKhoan: QR_ACCOUNT || ACCOUNT_NUMBER,
     tenTaiKhoan: ACCOUNT_NAME,
     soTien: amount,
     noiDung: content,
@@ -65,4 +69,7 @@ const transferInfo = ({ soTien: amount, noiDung: content }) => ({
     daCauHinh: isConfigured()
 });
 
-module.exports = { daCauHinh: isConfigured, anhQR: qrImage, transferInfo };
+/** Moi so tai khoan tien ve duoc tinh la cua minh (so chinh + VA). */
+const ownAccounts = () => [ACCOUNT_NUMBER, QR_ACCOUNT].filter(Boolean);
+
+module.exports = { daCauHinh: isConfigured, anhQR: qrImage, transferInfo, ownAccounts };

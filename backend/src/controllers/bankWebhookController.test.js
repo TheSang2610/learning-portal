@@ -25,3 +25,10 @@ test('khong co ma don nao thi de quan tri xem tay', async () => {
     const r = await processBankCredit(credit({ noiDung: 'chuyen tien hoc phi' }));
     assert.strictEqual(r.xuLy, 'chua_khop');
 });
+
+test('tien vao tai khoan ao SePay (VA) hay so chinh deu khong bi bo qua', async () => {
+    for (const soTaiKhoan of ['96247SANG2610', '1810408755']) {
+        const r = await processBankCredit(credit({ soTaiKhoan, noiDung: 'chuyen tien hoc phi' }));
+        assert.strictEqual(r.xuLy, 'chua_khop', soTaiKhoan);
+    }
+});
