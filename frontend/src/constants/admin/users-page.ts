@@ -76,8 +76,9 @@ export const ADMIN_USERS = {
     required: "Tên và email là bắt buộc",
     saveFailed: "Lưu thất bại",
     statusFailed: "Không đổi được trạng thái",
-    confirmDelete: (name: string, email: string) =>
-      `Xóa "${name}" (${email})?\n\n` +
+    // email rong voi tai khoan dang ky bang SDT, nen goi kem ca SDT
+    confirmDelete: (name: string, contact?: string) =>
+      `Xóa "${name}"${contact ? ` (${contact})` : ""}?\n\n` +
       `Thao tác này xóa luôn các khóa học user tạo và toàn bộ lượt ghi danh. Không hoàn tác được.`,
     deleteFailed: "Xóa thất bại",
   },

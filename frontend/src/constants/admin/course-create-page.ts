@@ -43,7 +43,8 @@ export const ADMIN_COURSE_CREATE = {
   instructor: {
     label: "Giảng viên phụ trách khóa học",
     none: "-- Chọn Giảng viên phụ trách --",
-    option: (name: string, email: string) => `${name} (${email})`,
+    // Tai khoan dang ky bang SDT khong co email - truoc hien "Ten (undefined)"
+    option: (name: string, contact?: string) => (contact ? `${name} (${contact})` : name),
     noneFound: "Lưu ý: Không tìm thấy tài khoản nào có vai trò Giảng viên (Instructor).",
   },
   categories: {

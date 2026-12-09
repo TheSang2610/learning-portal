@@ -210,7 +210,7 @@ export function useAdminUsers() {
   };
 
   const remove = async (u: AdminUser) => {
-    const ok = confirm(C.messages.confirmDelete(u.name, u.email));
+    const ok = confirm(C.messages.confirmDelete(u.name, u.email || u.phone));
     if (!ok) return;
     try {
       setBusyId(u._id);

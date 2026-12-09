@@ -55,7 +55,8 @@ export const ADMIN_COURSE_DETAIL = {
   instructor: {
     label: "Giảng viên phụ trách khóa học",
     none: "-- Chọn giảng viên --",
-    option: (name: string, email: string) => `${name} (${email})`,
+    // Tai khoan dang ky bang SDT khong co email - truoc hien "Ten (undefined)"
+    option: (name: string, contact?: string) => (contact ? `${name} (${contact})` : name),
   },
   categories: "Danh mục liên kết phân loại (Chọn nhiều)",
 

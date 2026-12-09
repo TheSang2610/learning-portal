@@ -43,7 +43,7 @@ export default function InstructorCategoryFields({
           <option value="">{C.instructor.none}</option>
           {instructors.map((ins) => (
             <option key={ins._id} value={ins._id}>
-              {C.instructor.option(ins.name, ins.email)}
+              {C.instructor.option(ins.name, ins.email || ins.phone)}
             </option>
           ))}
         </select>
