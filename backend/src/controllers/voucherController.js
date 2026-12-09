@@ -132,16 +132,27 @@ const reserveUsage = async ({ rawCode, courseId, nguoiDung: user, donHang: order
         return { ok: false, cau: 'Mã giảm giá đã hết lượt sử dụng.' };
     }
 
+    const usageDoc = {
+        ma: check._id,
+        user: user._id,
+        course: courseId,
+        soTienGiam: check.soTienGiam,
+        donHang: order,
+        motLan: check.motLan,
+    };
     let usage;
     try {
-        usage = await VoucherUsage.create({
-            ma: check._id,
-            user: user._id,
-            course: courseId,
-            soTienGiam: check.soTienGiam,
-            donHang: order,
-            motLan: check.motLan,
-        });
+        try {
+            usage = await VoucherUsage.create(usageDoc);
+        } catch (error) {
+            // Ma "khong gioi han" ma van trung khoa = index cu ma_1_user_1 (duy
+            // nhat vo dieu kien) con tren CSDL. Ban backend cu chay chung CSDL
+            // tao lai no moi lan khoi dong (gap ngay 09/12/2026), nen tu go roi
+            // ghi lai mot lan thay vi bao sai "Ban da dung ma nay roi".
+            if (error.code !== 11000 || check.motLan) throw error;
+            await VoucherUsage.collection.dropIndex('ma_1_user_1').catch(() => {});
+            usage = await VoucherUsage.create(usageDoc);
+        }
     } catch (error) {
         // Tra lai luot vua tang. Khong tra thi so luot hao dan moi lan co nguoi
         // thu lai ma ho da dung.
@@ -200,14 +211,22 @@ const restoreVoucherUsage = async (order) => {
         const voucher = await Voucher.findOne({ ma: order.maGiamGia }).select('_id moiNguoiMotLan').lean();
         if (!voucher) return;
 
-        await VoucherUsage.create({
+        const doc = {
             ma: voucher._id,
             user: order.student,
             course: order.course || null,
             soTienGiam: order.soTienGiam,
             donHang: order._id,
             motLan: voucher.moiNguoiMotLan !== false,
-        });
+        };
+        try {
+            await VoucherUsage.create(doc);
+        } catch (error) {
+            // Cung ly do voi reserveUsage: index cu ma_1_user_1 bi tao lai.
+            if (error.code !== 11000 || doc.motLan) throw error;
+            await VoucherUsage.collection.dropIndex('ma_1_user_1').catch(() => {});
+            await VoucherUsage.create(doc);
+        }
         await Voucher.updateOne({ _id: voucher._id }, { $inc: { daDung: 1 } });
     } catch (error) {
         // 11000: nguoi nay da co luot khac cho ma "mot lan" - van giu luot cu.

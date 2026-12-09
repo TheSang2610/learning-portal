@@ -9,7 +9,8 @@ export const COURSE_PAGE = {
   /** Moi lan tai (va moi lan bam "Xem them danh gia") lay ngan nay danh gia. */
   reviewsQuery: { limit: 3, sortBy: "newest" as const },
   /** Tien do toi thieu (%) moi duoc viet danh gia. */
-  reviewMinProgress: 25,
+  // Phai khop MIN_PROGRESS_REQUIRED o backend reviewController - truoc ghi 25 trong khi may chu nhan 10.
+  reviewMinProgress: 10,
   suggestionsCount: 4,
 
   notFound: {
