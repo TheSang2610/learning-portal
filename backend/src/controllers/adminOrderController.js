@@ -8,6 +8,7 @@ const { sendMail } = require('../config/mail');
 const { composeOrderConfirmedMail } = require('../utils/orderMail');
 const { sendNotification } = require('./notificationController');
 const { orderCourses } = require('../utils/orderCourses');
+const { refundVoucherUsage, restoreVoucherUsage } = require('./voucherController');
 
 const VALID_STATUSES = new Set(['pending', 'paid', 'cancelled', 'expired']);
 
@@ -120,6 +121,9 @@ const unlockOrder = async (orderId, { confirmedBy = null, note, confirmerName = 
         throw err;
     }
 
+    // Don tung het han da bi tra luot ma giam gia - dem lai vi hoc vien da duoc giam.
+    await restoreVoucherUsage(order);
+
     // Bao mail SAU khi da luu xong. Mail hong thi sendMail tu nuot loi va ghi
     // console - khong duoc de mot loi gui mail lam hong viec da mo khoa.
     const [courseList, student] = await Promise.all([
@@ -224,6 +228,11 @@ const rejectOrder = async (req, res) => {
             order.note = req.body.note.slice(0, 500);
         }
         await order.save();
+
+        // Hoan luot ma giam gia nhu khi hoc vien tu huy (orderController.cancelOrder).
+        // Truoc day quan tri tu choi thi luot mat luon, ma "moi nguoi mot lan"
+        // khien hoc vien khong dung lai duoc ma cho don dat lai.
+        await refundVoucherUsage(order._id);
 
         // Bao cho hoc vien biet don khong duoc duyet. Khong bao thi ho ngoi cho
         // mot khoa hoc se khong bao gio mo.

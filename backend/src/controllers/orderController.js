@@ -88,6 +88,28 @@ const expireIfDue = async (order) => {
     return order;
 };
 
+// Don dang cho KHAC co chua mot trong cac khoa nay khong. Noi goi da tra ve
+// (hoac da cho het han) don khop y het truoc khi goi ham nay. Don gio hang chi dat `course` = khoa dau, nen truoc
+// day: gio [A,B] dang cho ma mua le A thi tra nham don gio (tong tien A+B, chi
+// hien ten A); mua le A dang cho ma dat gio [B,A] thi bi chi muc duy nhat
+// (student, course) chan -> loi 500; con mua le B khi gio [A,B] dang cho thi
+// lot qua, tra hai lan cho B.
+const findOverlappingPending = async (studentId, ids) => {
+    const list = await Order.find({
+        student: studentId,
+        status: 'pending',
+        $or: [{ course: { $in: ids } }, { courses: { $in: ids } }]
+    });
+    for (const o of list) {
+        await expireIfDue(o);
+        if (o.status === 'pending') return o;
+    }
+    return null;
+};
+
+const overlapMessage = (o) =>
+    `Khóa này đang nằm trong đơn ${o.code} chờ thanh toán. Bạn thanh toán hoặc hủy đơn đó trước nhé.`;
+
 // @desc    Tao don hang cho mot khoa hoc co phi
 // @route   POST /api/orders
 // @access  Dang nhap
@@ -128,7 +150,8 @@ const createOrder = async (req, res) => {
         const oldOrder = await Order.findOne({
             course: courseId,
             student: req.user._id,
-            status: 'pending'
+            status: 'pending',
+            'courses.1': { $exists: false }
         });
 
         if (oldOrder) {
@@ -136,6 +159,11 @@ const createOrder = async (req, res) => {
             if (oldOrder.status === 'pending') {
                 return res.status(200).json({ order: orderShape(oldOrder, course) });
             }
+        }
+
+        const overlap = await findOverlappingPending(req.user._id, [courseId]);
+        if (overlap) {
+            return res.status(409).json({ message: overlapMessage(overlap), code: overlap.code });
         }
 
         // Ap ma giam gia neu co.
@@ -150,6 +178,7 @@ const createOrder = async (req, res) => {
         // refundVoucherUsage va noi goi no o cancelOrder / expireIfDue.
         let discountAmount = 0;
         let usedVoucher = null;
+        let usageId = null;
 
         if (req.body?.maGiamGia) {
             const place = await reserveUsage({
@@ -164,6 +193,7 @@ const createOrder = async (req, res) => {
 
             discountAmount = place.soTienGiam;
             usedVoucher = place.ma;
+            usageId = place.usageId;
         }
 
         // Gia da giam la gia THAT phai chuyen khoan: ma QR sinh theo `amount`,
@@ -183,7 +213,7 @@ const createOrder = async (req, res) => {
         // Gan don vao luot dung de con hoan lai khi don bi huy.
         if (usedVoucher) {
             await VoucherUsage.updateOne(
-                { user: req.user._id, course: courseId, donHang: null },
+                { _id: usageId },
                 { $set: { donHang: order._id } }
             ).catch(() => {});
         }
@@ -251,10 +281,16 @@ const createCartOrder = async (req, res) => {
             }
         }
 
+        const overlap = await findOverlappingPending(req.user._id, ids);
+        if (overlap) {
+            return res.status(409).json({ message: overlapMessage(overlap), code: overlap.code });
+        }
+
         // Ma giam gia an vao DUNG MOT khoa trong gio, giong o nhap ma tren
         // trang gio hang. Tru luot ngay luc dat don - xem ghi chu o createOrder.
         let discountAmount = 0;
         let usedVoucher = null;
+        let usageId = null;
         let discountedCourse = null;
 
         if (req.body?.maGiamGia) {
@@ -274,6 +310,7 @@ const createCartOrder = async (req, res) => {
 
             discountAmount = place.soTienGiam;
             usedVoucher = place.ma;
+            usageId = place.usageId;
         }
 
         const originalTotal = coursesInOrder.reduce((t, k) => t + k.price, 0);
@@ -291,7 +328,7 @@ const createCartOrder = async (req, res) => {
 
         if (usedVoucher) {
             await VoucherUsage.updateOne(
-                { user: req.user._id, course: discountedCourse, donHang: null },
+                { _id: usageId },
                 { $set: { donHang: order._id } }
             ).catch(() => {});
         }

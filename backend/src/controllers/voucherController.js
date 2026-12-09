@@ -65,7 +65,7 @@ const checkVoucherForCourse = async (rawCode, courseId, user) => {
         now: Date.now(),
     });
 
-    return { ...outcome, ma: doc?.ma, giaGoc: originalPrice, _id: doc?._id };
+    return { ...outcome, ma: doc?.ma, giaGoc: originalPrice, _id: doc?._id, motLan: doc?.moiNguoiMotLan !== false };
 };
 
 // @desc    Kiem ma truoc khi thanh toan
@@ -132,13 +132,15 @@ const reserveUsage = async ({ rawCode, courseId, nguoiDung: user, donHang: order
         return { ok: false, cau: 'Mã giảm giá đã hết lượt sử dụng.' };
     }
 
+    let usage;
     try {
-        await VoucherUsage.create({
+        usage = await VoucherUsage.create({
             ma: check._id,
             user: user._id,
             course: courseId,
             soTienGiam: check.soTienGiam,
             donHang: order,
+            motLan: check.motLan,
         });
     } catch (error) {
         // Tra lai luot vua tang. Khong tra thi so luot hao dan moi lan co nguoi
@@ -154,7 +156,7 @@ const reserveUsage = async ({ rawCode, courseId, nguoiDung: user, donHang: order
         return { ok: false, cau: 'Không áp dụng được mã giảm giá, bạn thử lại sau.' };
     }
 
-    return { ok: true, soTienGiam: check.soTienGiam, voucherId: check._id, ma: check.ma };
+    return { ok: true, soTienGiam: check.soTienGiam, voucherId: check._id, ma: check.ma, usageId: usage._id };
 };
 
 /**
@@ -176,6 +178,40 @@ const refundVoucherUsage = async (orderId) => {
         await Voucher.updateOne({ _id: attempt.ma }, { $inc: { daDung: -1 } });
     } catch (error) {
         console.error('[ma-giam-gia] khong hoan duoc luot:', error.message);
+    }
+};
+
+/**
+ * Ghi lai luot dung khi mot don da bi hoan luot (het han/huy) nhung sau do van
+ * duoc xac nhan da tra tien.
+ *
+ * Don het han thi refundVoucherUsage da tra luot ve ma. Nguoi mua van co the
+ * chuyen khoan muon va quan tri xac nhan - khi do hoc vien da duoc giam that,
+ * nen phai dem lai luot. Khong dem thi ma "toi da 10 luot" cho dung 11 lan.
+ * Khong chan theo tran so luot: tien da vao, chan luc nay khong doi duoc gi.
+ *
+ * Khong bao gio nem - goi tu giua luong mo khoa.
+ */
+const restoreVoucherUsage = async (order) => {
+    try {
+        if (!order?.maGiamGia || !(order.soTienGiam > 0)) return;
+        if (await VoucherUsage.exists({ donHang: order._id })) return;
+
+        const voucher = await Voucher.findOne({ ma: order.maGiamGia }).select('_id moiNguoiMotLan').lean();
+        if (!voucher) return;
+
+        await VoucherUsage.create({
+            ma: voucher._id,
+            user: order.student,
+            course: order.course || null,
+            soTienGiam: order.soTienGiam,
+            donHang: order._id,
+            motLan: voucher.moiNguoiMotLan !== false,
+        });
+        await Voucher.updateOne({ _id: voucher._id }, { $inc: { daDung: 1 } });
+    } catch (error) {
+        // 11000: nguoi nay da co luot khac cho ma "mot lan" - van giu luot cu.
+        if (error.code !== 11000) console.error('[ma-giam-gia] khong ghi lai duoc luot:', error.message);
     }
 };
 
@@ -369,6 +405,7 @@ module.exports = {
     checkVoucherForCourse,
     reserveUsage,
     refundVoucherUsage,
+    restoreVoucherUsage,
     listVouchers,
     generateCode,
     editVoucher,

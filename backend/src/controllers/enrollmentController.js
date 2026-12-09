@@ -2,7 +2,7 @@ const { attachPlaybackUrl } = require('../utils/privateVideo');
 const { isExpired, daysLeft } = require('../utils/accessPeriod');
 const Enrollment = require('../models/Enrollment');
 const Course = require('../models/Course');
-const { createEnrollment } = require('../utils/enrollment');
+const { createEnrollment, countCompletedLessons } = require('../utils/enrollment');
 const Lesson = require('../models/Lesson');
 const User = require('../models/User');
 const Quiz = require('../models/Quiz');
@@ -69,12 +69,20 @@ const getEnrollmentByCourse = async (req, res) => {
     }
 };
 
+// Thoi luong xem do trinh duyet gui len: chuoi, so am hay NaN truoc day ghi
+// thang vao CSDL. Chi nhan so giay >= 0, gioi han 24h cho mot bai.
+const toWatchSeconds = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? Math.min(n, 86400) : null;
+};
+
 // @desc    Đánh dấu bài học là đã hoàn thành (Hoặc ghi nhận tiến độ học)
 // @route   PUT /api/enrollments/course/:courseId/complete-lesson
 const markLessonComplete = async (req, res) => {
     try {
         const { courseId } = req.params;
-        const { lessonId, watchedDuration } = req.body;
+        const { lessonId } = req.body;
+        const watchedDuration = toWatchSeconds(req.body.watchedDuration);
 
         if (!lessonId) {
             return res.status(400).json({ message: 'Vui lòng cung cấp lessonId' });
@@ -154,7 +162,7 @@ const markLessonComplete = async (req, res) => {
         }
 
         const totalLessons = currentCourse.lessons.length;
-        const completedLessonsCount = enrollment.lessonProgress.filter(lp => lp.status === 'completed').length;
+        const completedLessonsCount = countCompletedLessons(enrollment.lessonProgress, currentCourse.lessons);
         enrollment.totalProgress = totalLessons > 0 ? Math.round((completedLessonsCount / totalLessons) * 100) : 0;
 
         if (enrollment.totalProgress === 100 && enrollment.status === 'active') {
@@ -235,9 +243,10 @@ const startLesson = async (req, res) => {
 const updateWatchTime = async (req, res) => {
     try {
         const { courseId } = req.params;
-        const { lessonId, watchedDuration } = req.body;
+        const { lessonId } = req.body;
+        const watchedDuration = toWatchSeconds(req.body.watchedDuration);
 
-        if (!lessonId || watchedDuration === undefined) {
+        if (!lessonId || watchedDuration === null) {
             return res.status(400).json({ message: 'Vui lòng cung cấp lessonId và watchedDuration' });
         }
 
@@ -295,9 +304,7 @@ const getProgressStats = async (req, res) => {
         const totalLessons = course?.lessons?.length || 0;
         
         // Đếm các bài học có trạng thái là completed trong mảng lessonProgress
-        const completedLessonsCount = enrollment.lessonProgress.filter(
-            (lp) => lp.status === 'completed'
-        ).length;
+        const completedLessonsCount = countCompletedLessons(enrollment.lessonProgress, course?.lessons);
 
         const progressPercentage = totalLessons > 0 
             ? Math.round((completedLessonsCount / totalLessons) * 100)
@@ -352,9 +359,7 @@ const completeCourse = async (req, res) => {
             return res.status(404).json({ message: 'Khóa học không tồn tại' });
         }
         const totalLessons = course.lessons?.length || 0;
-        const completedLessonsCount = enrollment.lessonProgress.filter(
-            (lp) => lp.status === 'completed'
-        ).length;
+        const completedLessonsCount = countCompletedLessons(enrollment.lessonProgress, course?.lessons);
 
         // Khoa chua co bai nao: 0 < 0 la sai nen truoc 09/12/2026 ghi danh xong
         // bam "hoan thanh" la qua, roi lay chung nhan cho khoa chua hoc gi.
@@ -485,9 +490,7 @@ const updateEnrollmentProgress = async (enrollment, courseId) => {
         if (!course) return;
 
         const totalLessons = course.lessons.length;
-        const completedLessonsCount = enrollment.lessonProgress.filter(
-            (lp) => lp.status === 'completed'
-        ).length;
+        const completedLessonsCount = countCompletedLessons(enrollment.lessonProgress, course?.lessons);
 
         const totalProgress = totalLessons > 0
             ? Math.round((completedLessonsCount / totalLessons) * 100)

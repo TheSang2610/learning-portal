@@ -211,7 +211,9 @@ const verifyCertificate = async (req, res) => {
             .populate('course', 'title')
             .populate('student', 'name');
 
-        if (!certificate) {
+        // student null = tai khoan da bi xoa. Truoc day roi xuong
+        // certificate.student.name va thanh loi 500.
+        if (!certificate || !certificate.student) {
             return res.status(404).json({ message: 'Chứng chỉ không hợp lệ hoặc đã bị vô hiệu hóa' });
         }
 

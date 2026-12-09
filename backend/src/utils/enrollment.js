@@ -88,4 +88,15 @@ const createEnrollment = async (courseId, studentId, { accessDays, lifetime } = 
     return { enrollment, created: true };
 };
 
-module.exports = { createEnrollment };
+// Dem bai DA XONG ma van con nam trong khoa. Truoc day dem moi muc 'completed'
+// trong lessonProgress, ma xoa bai (deleteLesson) chi go bai khoi course.lessons
+// chu khong go khoi tien do: khoa 5 bai, hoc xong 5, giang vien xoa 1 them 1 ->
+// van 5/5 = 100% va lay duoc chung nhan du chua hoc bai moi.
+const countCompletedLessons = (lessonProgress, courseLessons) => {
+    const inCourse = new Set((courseLessons || []).map(String));
+    return (lessonProgress || []).filter(
+        (lp) => lp.status === 'completed' && lp.lesson && inCourse.has(String(lp.lesson._id || lp.lesson))
+    ).length;
+};
+
+module.exports = { createEnrollment, countCompletedLessons };

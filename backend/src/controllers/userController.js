@@ -686,6 +686,11 @@ const updateUserProfile = async (req, res) => {
         // --- Anh dai dien dat bang duong dan ---
         if (has('avatar')) {
             const recent = String(req.body.avatar || '').trim();
+            // Chi nhan duong dan http(s) ngan: truoc day nhan chuoi bat ky, ke ca
+            // data: URI vai MB, bi keo theo moi danh sach co hien anh dai dien.
+            if (recent && (!/^https?:\/\//i.test(recent) || recent.length > 1000)) {
+                return res.status(400).json({ message: 'Ảnh đại diện phải là đường dẫn http(s) hợp lệ.' });
+            }
             // Bo anh cu da tai len de khong de lai file rac tren Cloudinary.
             // Xoa hong thi ke, khong duoc chan viec luu ho so cua nguoi dung.
             if (user.avatarPublicId && recent !== user.avatar) {

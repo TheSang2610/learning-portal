@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const Course = require('../models/Course');
 const { createEnrollment } = require('../utils/enrollment');
@@ -15,6 +16,10 @@ const giftCourseToStudent = async (req, res) => {
         const { userId, courseId } = req.body || {};
         if (!userId || !courseId) {
             return res.status(400).json({ message: 'Thiếu học viên hoặc khóa học' });
+        }
+        // Ma sai dinh dang thi findById nem CastError -> truoc day thanh 500.
+        if (!mongoose.isValidObjectId(userId) || !mongoose.isValidObjectId(courseId)) {
+            return res.status(400).json({ message: 'Mã học viên hoặc khóa học không hợp lệ' });
         }
 
         const [student, course] = await Promise.all([

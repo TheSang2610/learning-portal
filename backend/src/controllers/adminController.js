@@ -297,13 +297,37 @@ const deleteUserAdmin = async (req, res) => {
             return res.status(404).json({ message: 'User không tìm thấy' });
         }
 
-        // Delete user's courses
-        if (user.createdCourses && user.createdCourses.length > 0) {
-            await Course.deleteMany({ instructor: user._id });
+        // Giang vien con khoa thi CHAN, khong xoa kem. Nhanh cu doc
+        // user.createdCourses - truong khong noi nao ghi vao nen luon rong: khoa
+        // o lai voi giang vien da mat. Con neu chay duoc thi Course.deleteMany xoa
+        // khoa cua hoc vien da tra tien ma bo lai bai hoc, quiz, ghi danh mo coi.
+        // Chuyen khoa bang PUT /api/courses/:id { instructorId } roi xoa.
+        const ownedCourses = await Course.countDocuments({ instructor: user._id });
+        if (ownedCourses > 0) {
+            return res.status(400).json({
+                message: `Người này còn phụ trách ${ownedCourses} khóa học. Hãy chuyển khóa cho giảng viên khác trước khi xóa.`
+            });
         }
 
-        // Delete user's enrollments
-        await Enrollment.deleteMany({ student: user._id });
+        // Don du lieu RIENG cua nguoi bi xoa. Truoc 09/12/2026 chi xoa ghi danh:
+        // chung nhan con lai lam trang tra cuu chung nhan 500 (student null), luot
+        // lam bai mo coi tung lam trang thong ke quiz 500. Don hang va bao co ngan
+        // hang GIU lai - do la so sach tien.
+        const uid = user._id;
+        const reviewedCourses = await Review.distinct('course', { student: uid });
+        await Promise.all([
+            Enrollment.deleteMany({ student: uid }),
+            Certificate.deleteMany({ student: uid }),
+            Review.deleteMany({ student: uid }),
+            require('../models/Achievement').deleteMany({ student: uid }),
+            require('../models/QuizAttempt').deleteMany({ student: uid }),
+            require('../models/PracticeAttempt').deleteMany({ user: uid }),
+            require('../models/Notification').deleteMany({ user: uid }),
+            require('../models/LessonNote').deleteMany({ user: uid }),
+            require('../models/SavedItem').deleteMany({ user: uid })
+        ]);
+        const { updateCourseRating } = require('./reviewController');
+        await Promise.all(reviewedCourses.map((c) => updateCourseRating(c)));
 
         await user.deleteOne();
         res.json({ message: 'User đã bị xóa' });

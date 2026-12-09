@@ -1,5 +1,7 @@
 import "./globals.css";
 
+import type { Metadata } from "next";
+
 import ProfilePrefetchScript from "@/src/components/common/ProfilePrefetchScript";
 
 import styles from "./layout.module.scss";
@@ -14,6 +16,10 @@ import styles from "./layout.module.scss";
 //
 // Phan rieng tung khu (khung, font, hoi "toi la ai") nam trong layout.tsx cua
 // khu do.
+// Tieu de mac dinh cho moi trang khong tu khai bao (admin, gio hang, ho so...).
+// Truoc day cac trang do khong co <title> nao, tab trinh duyet chi hien URL.
+export const metadata: Metadata = { title: "Learning Platform" };
+
 export default function RootLayout({
   children,
 }: Readonly<{

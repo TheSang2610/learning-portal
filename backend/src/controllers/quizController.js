@@ -21,6 +21,15 @@ const canUseQuizCourse = async (courseId, user) => {
     return canViewContent(course, user);
 };
 
+// Admin hoac giang vien CUA khoa nay. Truoc 09/12/2026 doc de / danh sach quiz
+// chi giau dap an khi role === 'student': mot giang vien ghi danh khoa cua
+// nguoi khac (role 'instructor') thay het dap an va ca de chua cong bo.
+const isCourseStaff = async (courseId, user) => {
+    if (user?.role === 'admin') return true;
+    const course = await Course.findById(courseId).select('instructor').lean();
+    return !!course && String(course.instructor) === String(user?._id);
+};
+
 // @desc    Danh sach bai luyen tap cho trang /practice (cong khai, khong can dang nhap)
 // @route   GET /api/quizzes/practice
 //
@@ -111,9 +120,8 @@ const getCourseQuizzes = async (req, res) => {
         const { lessonId } = req.query; // Nhận lessonId từ query string
 
         // Tối ưu hóa bảo mật ẩn đáp án đối với học viên
-        const selectFields = req.user && req.user.role === 'student' 
-            ? '-questions.correctAnswer -questions.options.isCorrect' 
-            : '';
+        const staff = await isCourseStaff(courseId, req.user);
+        const selectFields = staff ? '' : '-questions.correctAnswer -questions.options.isCorrect -questions.explanation';
 
         // Tạo object bộ lọc động
         if (!(await canUseQuizCourse(courseId, req.user))) {
@@ -124,6 +132,7 @@ const getCourseQuizzes = async (req, res) => {
         if (lessonId) {
             filter.lesson = lessonId; // Lọc chính xác theo bài học nếu truyền lên
         }
+        if (!staff) filter.isPublished = true;
 
         // 🎯 ĐÃ SỬA: Truyền object filter vào hàm find thay vì fix cứng courseId
         const quizzes = await Quiz.find(filter)
@@ -179,15 +188,15 @@ const getQuizById = async (req, res) => {
         quiz.usedAttempts = validAttemptCount;
 
         // 3. Hoc vien: chan de chua cong bo va giau dap an
-        if (req.user.role === 'student') {
+        if (!(await isCourseStaff(quiz.course, req.user))) {
             if (!isQuizPublished) {
                 return res.status(403).json({ message: 'Bài tập/Đề thi này chưa được giảng viên công bố!' });
             }
 
-            const maxAttempts = quiz.attempts || 1;
-
-            // Học sinh chỉ được xem đáp án đúng/sai nếu đã PASSED hoặc ĐÃ HẾT LƯỢT LÀM BÀI HỢP LỆ
-            const canSeeAnswers = latestAttempt && (latestAttempt.passed || validAttemptCount >= maxAttempts);
+            // Chi lo dap an khi DA DAT. Truoc day het luot cung lo, ma hoc vien tu
+            // dat lai duoc luot (resetMyAttempts) - co tinh truot het luot, doc dap
+            // an, dat lai roi nop dung la qua moi bai.
+            const canSeeAnswers = Boolean(latestAttempt?.passed);
             if (quiz.questions && Array.isArray(quiz.questions)) {
                 quiz.questions = quiz.questions.map((q) => {
                     delete q.correctAnswer;
@@ -333,9 +342,14 @@ const submitQuizAttempt = async (req, res) => {
         }
 
         let totalScore = 0;
-        const gradedAnswers = (answers || []).map((answer) => {
-            const question = quiz.questions.find((q) => q._id.toString() === answer.questionId);
-            if (!question) return null;
+        // Moi cau chi cham MOT lan (lay dap an dau tien). Truoc day gui cung mot
+        // questionId nhieu lan - moi lua chon mot lan - thi lua chon dung luon
+        // duoc cong diem: khong biet dap an van dat 100%, thuc te con vuot 100%.
+        const gradedIds = new Set();
+        const gradedAnswers = (Array.isArray(answers) ? answers : []).map((answer) => {
+            const question = quiz.questions.find((q) => q._id.toString() === String(answer?.questionId));
+            if (!question || gradedIds.has(String(question._id))) return null;
+            gradedIds.add(String(question._id));
 
             let isCorrect = false;
             let pointsEarned = 0;
@@ -432,7 +446,7 @@ const submitQuizAttempt = async (req, res) => {
                 enrollment.lastAccessedAt = new Date();
                 
                 // Tính toán lại tổng tiến độ dựa trên số bài học thực tế đạt 'completed'
-                const completedLessonsCount = enrollment.lessonProgress.filter(lp => lp.status === 'completed').length;
+                const completedLessonsCount = require('../utils/enrollment').countCompletedLessons(enrollment.lessonProgress, currentCourse?.lessons);
                 enrollment.totalProgress = totalLessons > 0 ? Math.round((completedLessonsCount / totalLessons) * 100) : 0;
 
                 // Tự động hoàn thành khóa học nếu tiến độ đạt 100%
@@ -502,11 +516,9 @@ const getQuizAttemptResult = async (req, res) => {
         // (attempt.answers[].isCorrect), vi do la bai cua chinh ho.
         let canSeeAnswers = isStaff;
         if (!canSeeAnswers) {
-            const [passedAny, used] = await Promise.all([
-                QuizAttempt.exists({ quiz: quiz._id, student: req.user._id, status: { $in: VALID_ATTEMPT_STATUSES }, passed: true }),
-                QuizAttempt.countDocuments({ quiz: quiz._id, student: req.user._id, status: { $in: VALID_ATTEMPT_STATUSES } }),
-            ]);
-            canSeeAnswers = Boolean(passedAny) || used >= (quiz.attempts || 1);
+            // Chi khi da dat - xem ghi chu o getQuizById (het luot van dat lai duoc).
+            const passedAny = await QuizAttempt.exists({ quiz: quiz._id, student: req.user._id, status: { $in: VALID_ATTEMPT_STATUSES }, passed: true });
+            canSeeAnswers = Boolean(passedAny);
         }
 
         const questions = (quiz.questions || []).map((q) => ({

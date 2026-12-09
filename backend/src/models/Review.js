@@ -37,6 +37,11 @@ const reviewSchema = new mongoose.Schema({
         default: 0
     },
 
+    // Ai da bam, de moi nguoi chi bam mot lan. select:false de danh sach danh
+    // gia cong khai khong keo theo mang id nguoi dung.
+    helpfulBy: { type: [mongoose.Schema.Types.ObjectId], select: false, default: [] },
+    unhelpfulBy: { type: [mongoose.Schema.Types.ObjectId], select: false, default: [] },
+
     isVerifiedPurchase: {
         type: Boolean,
         default: false

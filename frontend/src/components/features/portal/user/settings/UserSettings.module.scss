@@ -43,6 +43,9 @@
 
 .grid {
   display: grid;
+  // Thieu dong nay thi duoi 64rem cot ngam dinh gian theo hang nut cuon ngang
+  // cua .nav (~585px) va ca trang tran ngang tren dien thoai.
+  grid-template-columns: minmax(0, 1fr);
   gap: calc(var(--spacing) * 6);
 
   @media (min-width: 64rem) {

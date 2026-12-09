@@ -4,6 +4,9 @@
 .grid {
   margin-top: calc(var(--spacing) * 6);
   display: grid;
+  // Cot ngam dinh duoi 64rem gian theo khoi code dai nhat trong bai, nen
+  // overflow-x cua pre khong co tac dung va ca trang tran ngang tren dien thoai.
+  grid-template-columns: minmax(0, 1fr);
   gap: calc(var(--spacing) * 6);
 
   @media (min-width: 64rem) {

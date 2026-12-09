@@ -47,12 +47,28 @@ const usageSchema = new mongoose.Schema(
             ref: 'Order',
             default: null,
         },
+
+        // Chep tu moiNguoiMotLan cua ma luc dat cho. Index duy nhat ben duoi chi
+        // ap len luot co motLan = true.
+        motLan: {
+            type: Boolean,
+            default: true,
+        },
     },
     { timestamps: true },
 );
 
 // RANG BUOC CHINH cua bang nay. Xem ghi chu dau file.
-usageSchema.index({ ma: 1, user: 1 }, { unique: true });
+//
+// Truoc 09/12/2026 index nay duy nhat VO DIEU KIEN: ma tao voi "khong gioi han
+// moi nguoi" (moiNguoiMotLan = false) van chi dung duoc mot lan, lan hai CSDL
+// bao trung khoa -> "Ban da dung ma nay roi". Gio chi rang buoc luot motLan.
+// Khi deploy phai xoa index cu `ma_1_user_1` tren CSDL that (Mongoose khong
+// tu xoa index cu), roi de autoIndex tao index moi.
+usageSchema.index(
+    { ma: 1, user: 1 },
+    { unique: true, partialFilterExpression: { motLan: true }, name: 'ma_1_user_1_motLan' },
+);
 
 // Cho man hinh quan tri: ai da dung mot ma cu the.
 usageSchema.index({ ma: 1, createdAt: -1 });

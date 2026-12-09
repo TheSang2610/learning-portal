@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Review = require('../models/Review');
 const Course = require('../models/Course');
 const User = require('../models/User');
@@ -15,11 +16,12 @@ const createReview = async (req, res) => {
             return res.status(400).json({ message: 'Vui lòng điền đầy đủ thông tin' });
         }
 
-        if (rating < 1 || rating > 5) {
+        // So nguyen: 4.5 sao lot qua thi bang phan bo 1-5 sao dem thieu.
+        if (!Number.isInteger(Number(rating)) || rating < 1 || rating > 5) {
             return res.status(400).json({ message: 'Rating phải từ 1 đến 5' });
         }
 
-        if (comment.trim().length < 10) {
+        if (typeof comment !== 'string' || comment.trim().length < 10) {
             return res.status(400).json({ message: 'Bình luận phải ít nhất 10 ký tự' });
         }
 
@@ -134,7 +136,7 @@ const getCourseReviews = async (req, res) => {
 const getReviewById = async (req, res) => {
     try {
         const review = await Review.findById(req.params.id)
-            .populate('student', 'name avatar email')
+            .populate('student', 'name avatar')
             .populate('course', 'title');
 
         if (!review) {
@@ -162,7 +164,7 @@ const updateReview = async (req, res) => {
         }
 
         if (req.body.rating) {
-            if (req.body.rating < 1 || req.body.rating > 5) {
+            if (!Number.isInteger(Number(req.body.rating)) || req.body.rating < 1 || req.body.rating > 5) {
                 return res.status(400).json({ message: 'Rating phải từ 1 đến 5' });
             }
             review.rating = req.body.rating;
@@ -213,38 +215,32 @@ const deleteReview = async (req, res) => {
 
 // @desc    Đánh dấu review hữu ích
 // @route   POST /api/reviews/:id/helpful
-const markHelpful = async (req, res) => {
+// Truoc 09/12/2026 hai duong nay khong can dang nhap va khong nho ai da bam:
+// goi lap POST la day "Huu ich" len bao nhieu cung duoc, va sap xep theo
+// "huu ich nhat" bi thao tung. Gio phai dang nhap, moi nguoi mot phieu moi
+// loai; dieu kien $ne trong cung lenh cap nhat chan ca hai yeu cau song song.
+const vote = (countField, byField) => async (req, res) => {
     try {
-        const review = await Review.findByIdAndUpdate(
-            req.params.id,
-            { $inc: { helpful: 1 } },
-            { new: true }
-        ).populate('student', 'name avatar');
-
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(404).json({ message: 'Review không tồn tại' });
+        }
+        await Review.updateOne(
+            { _id: req.params.id, [byField]: { $ne: req.user._id } },
+            { $addToSet: { [byField]: req.user._id }, $inc: { [countField]: 1 } }
+        );
+        const review = await Review.findById(req.params.id).populate('student', 'name avatar');
+        if (!review) {
+            return res.status(404).json({ message: 'Review không tồn tại' });
+        }
         res.json(review);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-// @desc    Đánh dấu review không hữu ích
-// @route   POST /api/reviews/:id/unhelpful
-const markUnhelpful = async (req, res) => {
-    try {
-        const review = await Review.findByIdAndUpdate(
-            req.params.id,
-            { $inc: { unhelpful: 1 } },
-            { new: true }
-        ).populate('student', 'name avatar');
+const markHelpful = vote('helpful', 'helpfulBy');
+const markUnhelpful = vote('unhelpful', 'unhelpfulBy');
 
-        res.json(review);
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
-// @desc    Lấy thống kê rating của course
-// @route   GET /api/reviews/stats/:courseId
 const getReviewStats = async (req, res) => {
     try {
         const { courseId } = req.params;
@@ -328,6 +324,7 @@ const getAllReviewsForAdmin = async (req, res) => {
 };
 
 module.exports = {
+    updateCourseRating,
     createReview,
     getCourseReviews,
     getAllReviewsForAdmin,

@@ -52,10 +52,10 @@ router.delete('/:id', protect, deleteReview);
 
 // @route   POST /api/reviews/:id/helpful
 // @desc    Đánh dấu review hữu ích
-router.post('/:id/helpful', markHelpful);
+router.post('/:id/helpful', protect, markHelpful);
 
 // @route   POST /api/reviews/:id/unhelpful
 // @desc    Đánh dấu review không hữu ích
-router.post('/:id/unhelpful', markUnhelpful);
+router.post('/:id/unhelpful', protect, markUnhelpful);
 
 module.exports = router;
