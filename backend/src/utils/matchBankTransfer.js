@@ -53,6 +53,19 @@ const isPaidEnough = (amountReceived, amountDue) => {
 };
 
 /**
+ * SePay/Casso gui gio Viet Nam KHONG kem mui gio ("2026-12-08 23:16:25"). May chu
+ * Vercel chay UTC nen new Date() doc chuoi do thanh 23:16 UTC - lech 7 tieng
+ * (08/12/2026 giao dich 23:16 bi luu thanh 06:16 sang hom sau). Chuoi da co mui
+ * gio (Z, +07:00) thi giu nguyen.
+ */
+const vnTime = (value) => {
+    if (value === undefined || value === null || value === '') return null;
+    const text = String(value).trim();
+    if (/(Z|[+-]\d{2}:?\d{2})$/i.test(text)) return text;
+    return `${text.replace(' ', 'T')}+07:00`;
+};
+
+/**
  * Chuan hoa mot giao dich Casso ve dang dung chung cua nhat ky bao co.
  *
  * Casso co hai ban webhook va ten truong hoi khac nhau:
@@ -85,7 +98,7 @@ const parseBankCredit = (item) => {
         noiDung: String(item.description ?? ''),
         nganHang: String(item.bankName ?? item.bankAbbreviation ?? ''),
         soTaiKhoan: String(item.accountNumber ?? item.subAccId ?? item.bank_sub_acc_id ?? ''),
-        thoiGian: item.transactionDateTime ?? item.when ?? null
+        thoiGian: vnTime(item.transactionDateTime ?? item.when)
     };
 };
 
@@ -109,7 +122,7 @@ const parseSepayCredit = (item) => {
         noiDung: String(item.content ?? item.description ?? ''),
         nganHang: String(item.gateway ?? ''),
         soTaiKhoan: String(item.accountNumber ?? ''),
-        thoiGian: item.transactionDate ?? null
+        thoiGian: vnTime(item.transactionDate)
     };
 };
 

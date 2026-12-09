@@ -29,6 +29,12 @@ const createCertificate = async (req, res) => {
             return res.status(404).json({ message: 'Enrollment không tồn tại' });
         }
 
+        // Truoc 09/12/2026 ai dang nhap cung goi duoc voi enrollmentId cua nguoi
+        // khac: sinh chung nhan, thanh tich va thong bao thay cho chu ghi danh.
+        if (String(enrollment.student?._id) !== String(req.user._id)) {
+            return res.status(403).json({ message: 'Bạn không có quyền tạo chứng chỉ này' });
+        }
+
         if (enrollment.status !== 'completed') {
             return res.status(400).json({ message: 'Khóa học chưa hoàn thành' });
         }
@@ -44,6 +50,11 @@ const createCertificate = async (req, res) => {
             return res.status(200).json(existingCert);  // ✅ Return 200 + dữ liệu cũ
         }
 
+        // Truoc 09/12/2026 verificationUrl sinh MOT ma ngau nhien KHAC voi
+        // verificationCode va tro ve mien API, nen link in trong chung nhan luon 404.
+        const verificationCode = crypto.randomBytes(16).toString('hex');
+        const origin = (process.env.FRONTEND_URL || '').replace(/\/+$/, '');
+
         // Tạo cái mới
         const certificate = new Certificate({
             certificateNumber: `CERT-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
@@ -57,8 +68,8 @@ const createCertificate = async (req, res) => {
             courseDuration: enrollment.course.duration || 'N/A',
             finalScore: enrollment.finalScore || 100,
             scorePercentage: enrollment.totalProgress || 100,
-            verificationCode: crypto.randomBytes(16).toString('hex'),
-            verificationUrl: `${req.protocol}://${req.get('host')}/api/certificates/verify/${crypto.randomBytes(16).toString('hex')}`,
+            verificationCode,
+            verificationUrl: origin ? `${origin}/certificates/verify/${verificationCode}` : '',
             signedBy: enrollment.course.instructor?.name || 'Giảng viên hệ thống',
             issuedAt: new Date()
         });
@@ -121,15 +132,17 @@ const getMyCertificates = async (req, res) => {
 const getCertificateById = async (req, res) => {
     try {
         const certificate = await Certificate.findById(req.params.id)
-            .populate('course')
-            .populate('student', 'name email');
+            .populate('course', 'title slug')
+            // Khong tra email: chung nhan cong khai thi nguoi la cung doc duoc.
+            .populate('student', 'name');
 
         if (!certificate) {
             return res.status(404).json({ message: 'Chứng chỉ không tồn tại' });
         }
 
-        // Kiểm tra quyền (phải là công khai HOẶC chính học viên đó sở hữu mới xem được)
-        if (!certificate.isPublic && certificate.student._id.toString() !== req.user._id.toString()) {
+        // Duong nay khong qua `protect` nen req.user co the khong co - truoc
+        // 09/12/2026 doc req.user._id thang la 500 voi moi chung nhan rieng tu.
+        if (!certificate.isPublic && String(certificate.student?._id) !== String(req.user?._id)) {
             return res.status(403).json({ message: 'Bạn không có quyền xem chứng chỉ riêng tư này' });
         }
 

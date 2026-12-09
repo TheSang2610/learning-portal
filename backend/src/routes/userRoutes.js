@@ -14,10 +14,12 @@ const {
     updateUserProfile,
     uploadAvatar,
     deactivateMyAccount,
-    getInstructorsByProvider,
-    updateUserRole,
-    deleteUser 
+    getInstructorsByProvider
 } = require('../controllers/userController');
+// Hai duong cu /:id/role va DELETE /:id tung co handler rieng KHONG chan admin
+// tu ha quyen/tu xoa minh va xoa user ma bo lai enrollment mo coi. Dung chung
+// handler voi /api/admin/users de chi con mot cho kiem.
+const { updateUserAdmin, deleteUserAdmin } = require('../controllers/adminController');
 const { protect, admin } = require('../middlewares/authMiddleware');
 const { loginRateLimit } = require('../middlewares/loginRateLimit');
 const { limit } = require('../middlewares/rateLimit');
@@ -137,8 +139,8 @@ router.post('/profile/avatar', protect, imageUpload, uploadAvatar);
 
 router.put('/deactivate', protect, deactivateMyAccount);
 router.get('/activity', protect, getMyActivity);
-router.put('/:id/role', protect, admin, updateUserRole);
-router.delete('/:id', protect, admin, deleteUser);
+router.put('/:id/role', protect, admin, updateUserAdmin);
+router.delete('/:id', protect, admin, deleteUserAdmin);
 router.post('/google', googleLimit, googleLogin);
 
 module.exports = router;

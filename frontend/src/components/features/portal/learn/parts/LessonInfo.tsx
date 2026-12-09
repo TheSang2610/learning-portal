@@ -33,8 +33,9 @@ export default function LessonInfo({
         {/* Video nhung chay trong iframe cua ben thu ba nen trang nay
             khong nhan duoc su kien "het video" nhu the <video> - thieu
             nut nay thi bai dung YouTube khong bao gio duoc tinh la
-            xong, keo theo khong bao gio cap duoc chung nhan. */}
-        {s.embedVideo && !done && (
+            xong, keo theo khong bao gio cap duoc chung nhan. Bai chi co chu
+            (khong video) cung vay: khong co gi de "het" ca. */}
+        {(s.embedVideo || !lesson.videoUrl) && !done && (
           <button onClick={s.handleVideoEnded} className={styles.button4}>
             <CheckCircle size={16} />
             {I.markDone}

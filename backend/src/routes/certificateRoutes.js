@@ -43,6 +43,6 @@ router.get('/:id/pdf', optionalUser, downloadCertificatePdf);
 
 router.put('/:id', protect, updateCertificate);
 
-router.get('/:id', getCertificateById);
+router.get('/:id', optionalUser, getCertificateById);
 
 module.exports = router;

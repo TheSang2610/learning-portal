@@ -140,6 +140,13 @@ test('SePay: object phang, tien vao co ma don', () => {
     assert.strictEqual(items[0].incoming, true);
     assert.strictEqual(items[0].soTaiKhoan, '1810408755');
     assert.strictEqual(extractOrderCode(items[0].noiDung), 'DH7K3M');
+    // Gio ngan hang la gio Viet Nam: 14:02 VN = 07:02 UTC, khong phu thuoc mui gio may chu.
+    assert.strictEqual(new Date(items[0].thoiGian).toISOString(), '2026-10-22T07:02:37.000Z');
+});
+
+test('gio co san mui gio thi giu nguyen', () => {
+    const [item] = parseBankCredits({ error: 0, data: [{ id: 1, amount: 1, description: 'x', when: '2026-10-22T07:02:37Z' }] });
+    assert.strictEqual(item.thoiGian, '2026-10-22T07:02:37Z');
 });
 
 test('SePay: tien ra (transferType out) khong phai tien vao', () => {

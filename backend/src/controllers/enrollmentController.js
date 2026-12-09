@@ -356,7 +356,9 @@ const completeCourse = async (req, res) => {
             (lp) => lp.status === 'completed'
         ).length;
 
-        if (completedLessonsCount < totalLessons) {
+        // Khoa chua co bai nao: 0 < 0 la sai nen truoc 09/12/2026 ghi danh xong
+        // bam "hoan thanh" la qua, roi lay chung nhan cho khoa chua hoc gi.
+        if (totalLessons === 0 || completedLessonsCount < totalLessons) {
             return res.status(400).json({
                 message: `Bạn chưa hoàn thành tất cả bài học (${completedLessonsCount}/${totalLessons})`
             });

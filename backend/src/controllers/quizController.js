@@ -11,6 +11,16 @@ const VALID_ATTEMPT_STATUSES = ['submitted', 'graded', 'reviewed'];
 const mongoose = require('mongoose');
 const { attachPracticeQuiz } = require('../utils/practiceList');
 
+// Quiz la noi dung khoa hoc, phai qua cung cong voi bai hoc (utils/contentAccess).
+// Truoc 09/12/2026 ba duong doc/nop quiz khong kiem gi: tai khoan chua mua goi
+// GET /api/quizzes/:id (hay /course/:courseId) la lay duoc toan bo de cua khoa
+// co phi, va POST /:id/submit nop bai duoc luon.
+const canUseQuizCourse = async (courseId, user) => {
+    const course = await Course.findById(courseId).select('instructor price').lean();
+    if (!course) return false;
+    return canViewContent(course, user);
+};
+
 // @desc    Danh sach bai luyen tap cho trang /practice (cong khai, khong can dang nhap)
 // @route   GET /api/quizzes/practice
 //
@@ -106,6 +116,10 @@ const getCourseQuizzes = async (req, res) => {
             : '';
 
         // Tạo object bộ lọc động
+        if (!(await canUseQuizCourse(courseId, req.user))) {
+            return res.status(403).json({ message: 'Bạn chưa có quyền học khóa này', requiresEnrollment: true });
+        }
+
         let filter = { course: courseId };
         if (lessonId) {
             filter.lesson = lessonId; // Lọc chính xác theo bài học nếu truyền lên
@@ -134,6 +148,9 @@ const getQuizById = async (req, res) => {
 
         if (!quiz) {
             return res.status(404).json({ message: 'Quiz không tồn tại trong hệ thống' });
+        }
+        if (!(await canUseQuizCourse(quiz.course, req.user))) {
+            return res.status(403).json({ message: 'Bạn chưa có quyền học khóa này', requiresEnrollment: true });
         }
 
         // Kiểm tra an toàn trạng thái Published
@@ -300,6 +317,9 @@ const submitQuizAttempt = async (req, res) => {
         const quiz = await Quiz.findById(id);
         if (!quiz) return res.status(404).json({ message: 'Quiz không tồn tại' });
         if (!quiz.isPublished) return res.status(403).json({ message: 'Bài thi này chưa được mở' });
+        if (!(await canUseQuizCourse(quiz.course, req.user))) {
+            return res.status(403).json({ message: 'Bạn chưa có quyền học khóa này', requiresEnrollment: true });
+        }
 
         // 🎯 SỬA TẠI ĐÂY: Chỉ đếm những lượt đã nộp thành công, bỏ qua lượt bị giảng viên 'reset'
         const attemptCount = await QuizAttempt.countDocuments({ 
@@ -460,13 +480,20 @@ const getQuizAttemptResult = async (req, res) => {
         }
 
         const isOwner = String(attempt.student) === String(req.user._id);
-        const isStaff = req.user.role === 'instructor' || req.user.role === 'admin';
+        // Staff = admin hoac giang vien CUA khoa nay. Truoc day moi tai khoan role
+        // instructor deu tinh la staff: doc duoc bai lam cua hoc vien khoa khac, va
+        // tu nop mot luot o khoa bat ky la nhan ve dap an dung (canSeeAnswers).
+        const quiz = await Quiz.findById(attempt.quiz).select('title questions attempts passingScore course').lean();
+        if (!quiz) return res.status(404).json({ message: 'Quiz không tồn tại' });
+
+        let isStaff = req.user.role === 'admin';
+        if (!isStaff && req.user.role === 'instructor') {
+            const course = await Course.findById(quiz.course).select('instructor').lean();
+            isStaff = Boolean(course && String(course.instructor) === String(req.user._id));
+        }
         if (!isOwner && !isStaff) {
             return res.status(403).json({ message: 'Bạn không có quyền xem kết quả của người khác' });
         }
-
-        const quiz = await Quiz.findById(attempt.quiz).select('title questions attempts passingScore').lean();
-        if (!quiz) return res.status(404).json({ message: 'Quiz không tồn tại' });
 
         // Cung luat voi getQuizById: hoc vien chi thay DAP AN DUNG khi da dat hoac
         // da het luot hop le. Truoc 10/10/2026 duong nay tra nguyen de kem
@@ -616,9 +643,20 @@ const getQuizStats = async (req, res) => {
         const quiz = await Quiz.findById(id);
         if (!quiz) return res.status(404).json({ message: 'Quiz không tồn tại' });
 
+        // Truoc day route chi gan middleware instructor, khong kiem khoa co phai
+        // cua nguoi goi: giang vien nao cung doc duoc ten + email hoc vien khoa
+        // cua nguoi khac qua GET /api/quizzes/<id>/stats.
+        const course = await Course.findById(quiz.course).select('instructor').lean();
+        if (!course || (String(course.instructor) !== String(req.user._id) && req.user.role !== 'admin')) {
+            return res.status(403).json({ message: 'Bạn không quản lý bài kiểm tra này' });
+        }
+
         // 1. Lấy tất cả lượt làm bài hợp lệ ('submitted') của bài quiz này
         const attempts = await QuizAttempt.find({ quiz: id, status: { $in: VALID_ATTEMPT_STATUSES } })
-            .populate('student', 'name email');
+            .populate('student', 'name email')
+            // Hoc vien da bi xoa -> student null; khong loc thi a.student._id
+            // nem loi va ca trang thong ke tra 500.
+            .then((list) => list.filter((a) => a.student));
 
         // 2. Lấy danh sách TẤT CẢ học sinh đã ghi danh vào khóa học này
         const Enrollment = require('../models/Enrollment'); // Thay đường dẫn bằng model của bạn

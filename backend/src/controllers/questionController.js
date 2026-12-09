@@ -47,8 +47,9 @@ const getQuestions = async (req, res) => {
                 .sort({ createdAt: -1 })
                 .skip((page - 1) * PAGE_SIZE)
                 .limit(PAGE_SIZE)
-                .populate('student', 'name email avatar')
-                .populate('traLoi.user', 'name email avatar')
+                // Khong tra email: moi hoc vien trong khoa deu doc duoc danh sach nay.
+                .populate('student', 'name avatar')
+                .populate('traLoi.user', 'name avatar')
                 .lean(),
             LessonQuestion.countDocuments({ lesson: add.bai._id }),
         ]);
@@ -98,7 +99,7 @@ const questionShape = async (req, res) => {
         });
 
         const day = await LessonQuestion.findById(recent._id)
-            .populate('student', 'name email avatar')
+            .populate('student', 'name avatar')
             .lean();
 
         res.status(201).json({ cauHoi: day });
@@ -159,8 +160,8 @@ const replyQuestion = async (req, res) => {
         }
 
         const day = await LessonQuestion.findById(id)
-            .populate('student', 'name email avatar')
-            .populate('traLoi.user', 'name email avatar')
+            .populate('student', 'name avatar')
+            .populate('traLoi.user', 'name avatar')
             .lean();
 
         res.status(201).json({ cauHoi: day });

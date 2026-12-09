@@ -18,6 +18,13 @@ const getOrdersAdmin = async (req, res) => {
     try {
         const { trang: page, soDong: pageSize, skip } = paginate(req.query);
 
+        // Don chi duoc danh 'expired' khi chinh hoc vien mo lai no, nen don bi bo
+        // ngang nam 'pending' mai va trang quan tri dem thanh "dang cho" (08/12/2026
+        // co 5 don tu thang 9-10). Chot han o day, qua expireIfDue de ma giam gia
+        // cung duoc tra luot. shortcut: toi da 100 don/lan - du cho luu luong nay.
+        const overdue = await Order.find({ status: 'pending', expiresAt: { $lt: new Date() } }).limit(100);
+        await Promise.all(overdue.map(expireIfDue));
+
         const query = {};
         if (VALID_STATUSES.has(req.query.status)) {
             query.status = req.query.status;

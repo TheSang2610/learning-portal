@@ -45,14 +45,11 @@ export function useLessonVideo(
         const isHls = /\.m3u8(\?|$)|application\/vnd\.apple\.mpegurl/i.test(videoUrl);
 
         if (isHls) {
-          const canNativeHls =
-            videoElement.canPlayType("application/vnd.apple.mpegurl") ||
-            videoElement.canPlayType("application/x-mpegURL");
-
-          if (canNativeHls) {
-            videoElement.src = videoUrl;
-            videoElement.load();
-          } else {
+          // Uu tien hls.js, chi phat HLS goc khi khong co MSE (Safari iOS).
+          // Truoc day hoi canPlayType truoc: Chromium 158 (Edge) tra "maybe"
+          // nhung phat goc that bai (MEDIA_ERR_SRC_NOT_SUPPORTED), nen moi bai
+          // .m3u8 tren Edge/Chrome desktop hien "Khong the phat video".
+          {
             try {
               const hlsModule = await import("hls.js");
               const Hls = hlsModule.default;

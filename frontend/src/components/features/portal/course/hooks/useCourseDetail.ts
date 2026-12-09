@@ -137,10 +137,10 @@ export function useCourseDetail() {
 
     const readEnrollment = async () => {
       try {
-        const [enrollmentData, progressData] = await Promise.all([
-          getEnrollmentByCourse(realCourseId),
-          getProgressStats(realCourseId).catch(() => null),
-        ]);
+        // Truoc day goi song song voi getProgressStats: chua ghi danh thi no tra
+        // 404 (loi do trong console moi lan khach xem trang khoa), da ghi danh thi
+        // trang nhay sang /learn ngay nen ket qua bi vut. Chi goi khi o lai trang.
+        const enrollmentData = await getEnrollmentByCourse(realCourseId);
 
         if (isComponentMounted) {
           if (
@@ -183,6 +183,8 @@ export function useCourseDetail() {
             // progressPercentage). Ve mat kieu la undefined, nen ve phai cua
             // ?? luon thang - tuc la ket qua cua getProgressStats bi vut di,
             // luot goi API do khong dung vao viec gi.
+            const progressData = await getProgressStats(realCourseId).catch(() => null);
+            if (!isComponentMounted) return;
             const currentProgress =
               progressData?.progressPercentage ?? enrollmentData?.totalProgress ?? 0;
             setUserProgress(currentProgress);
