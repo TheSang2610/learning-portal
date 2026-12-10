@@ -7,6 +7,16 @@ export const LEARN = {
   /** Bao lau ghi lai vi tri dang xem mot lan. */
   watchTimeMs: 10000,
 
+  /** Chan tua / tua nhanh khi bai chua hoc xong. */
+  guard: {
+    pollMs: 500,
+    // Du rong cho mot nhip hoi bi tre; nut tua 5s/10s van vuot qua.
+    slackSec: 2,
+    noticeMs: 3000,
+    seekBlocked: "Bạn chưa xem tới đoạn này - hãy xem hết video, không tua được.",
+    rateBlocked: "Không được tăng tốc độ phát khi chưa học xong bài.",
+  },
+
   notFound: {
     title: "Không vào được phòng học",
     text: "Khóa học không tồn tại hoặc bạn chưa đăng ký thành viên.",

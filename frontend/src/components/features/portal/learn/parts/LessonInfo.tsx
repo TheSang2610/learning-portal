@@ -4,6 +4,7 @@ import { LEARN } from "@/src/constants/portal/learn-page";
 import type { Lesson } from "@/src/services/lesson.api";
 
 import type { CourseLearnState } from "../hooks/useCourseLearn";
+import { isYouTubeEmbed } from "../hooks/useYouTubePlayer";
 import styles from "../CourseLearn.module.scss";
 
 const I = LEARN.info;
@@ -30,17 +31,16 @@ export default function LessonInfo({
       </div>
 
       <div className={styles.col6}>
-        {/* Video nhung chay trong iframe cua ben thu ba nen trang nay
-            khong nhan duoc su kien "het video" nhu the <video> - thieu
-            nut nay thi bai dung YouTube khong bao gio duoc tinh la
-            xong, keo theo khong bao gio cap duoc chung nhan. Bai chi co chu
-            (khong video) cung vay: khong co gi de "het" ca. */}
-        {(s.embedVideo || !lesson.videoUrl) && !done && (
-          <button onClick={s.handleVideoEnded} className={styles.button4}>
-            <CheckCircle size={16} />
-            {I.markDone}
-          </button>
-        )}
+        {/* Chi con cho video nhung KHONG doc duoc tien do (Vimeo) va bai
+            khong video. YouTube da doc duoc qua IFrame API nen phai xem het
+            moi xong - de nut nay la bam mot cai bo qua ca video. */}
+        {((s.embedVideo && !isYouTubeEmbed(s.embedVideo)) || !lesson.videoUrl) &&
+          !done && (
+            <button onClick={s.handleVideoEnded} className={styles.button4}>
+              <CheckCircle size={16} />
+              {I.markDone}
+            </button>
+          )}
         {s.currentQuiz && (
           <button onClick={() => s.setIsDoingQuiz(true)} className={styles.button5}>
             <FileText size={16} />

@@ -14,6 +14,9 @@ const P = LEARN.player;
 interface LessonPlayerProps {
   lesson: Lesson;
   videoRef: RefObject<HTMLVideoElement | null>;
+  iframeRef?: RefObject<HTMLIFrameElement | null>;
+  /** Loi nhac khi nguoi hoc co tua / tang toc. Rong thi an. */
+  seekNotice?: string;
   embedVideo: string | null;
   videoError: string;
   onLoadedMetadata: () => void;
@@ -30,6 +33,8 @@ interface LessonPlayerProps {
 export default function LessonPlayer({
   lesson,
   videoRef,
+  iframeRef,
+  seekNotice,
   embedVideo,
   videoError,
   onLoadedMetadata,
@@ -61,6 +66,7 @@ export default function LessonPlayer({
     <div ref={boxRef} className={styles.card5}>
       {embedVideo ? (
         <iframe
+          ref={iframeRef}
           key={lesson._id}
           src={embedVideo}
           title={lesson.title}
@@ -120,6 +126,11 @@ export default function LessonPlayer({
         <div className={styles.floating3}>
           <BookOpen size={48} className={styles.box17} />
           <p className={styles.text7}>{P.noVideo}</p>
+        </div>
+      )}
+      {seekNotice && (
+        <div role="alert" className={styles.seekNotice}>
+          {seekNotice}
         </div>
       )}
     </div>

@@ -55,6 +55,8 @@ function CourseLearnContent() {
               <LessonPlayer
                 lesson={activeLesson}
                 videoRef={s.videoRef}
+                iframeRef={s.iframeRef}
+                seekNotice={s.seekNotice}
                 embedVideo={s.embedVideo}
                 videoError={s.videoError}
                 onLoadedMetadata={s.handleLoadedMetadata}

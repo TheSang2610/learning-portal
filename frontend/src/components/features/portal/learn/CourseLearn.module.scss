@@ -1146,3 +1146,26 @@
     transition: none;
   }
 }
+
+/* Bai da xem het: ten bai chuyen xanh la cho de nhin ra bai nao xong. */
+.labelDone {
+  color: var(--color-emerald-600);
+}
+
+/* Loi nhac chan tua - nam tren khung phat, khong chan bam vao video. */
+.seekNotice {
+  position: absolute;
+  top: calc(var(--spacing) * 4);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  max-width: calc(100% - 2rem);
+  border-radius: var(--radius-lg);
+  background-color: #b91c1ce6;
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}

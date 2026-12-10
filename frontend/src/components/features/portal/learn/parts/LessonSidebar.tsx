@@ -51,7 +51,7 @@ export default function LessonSidebar({ s }: { s: CourseLearnState }) {
 
                   <div className={styles.box23}>
                     <span
-                      className={`${styles.label7} ${isCurrent ? styles.label5 : styles.label6}`}
+                      className={`${styles.label7} ${isCurrent ? styles.label5 : styles.label6} ${isCompleted ? styles.labelDone : ""}`}
                     >
                       {lesson.title}
                     </span>

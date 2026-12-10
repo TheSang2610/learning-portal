@@ -22,7 +22,10 @@ function embedYouTube(code: string): string {
   // Co y BO tham so list: nguoi dung thuong chep link tu giua mot playlist.
   // Giu list lai thi trinh phat tu chay sang video ke tiep cua playlist sau khi
   // het bai - tuc la bai hoc bi danh dau xong roi may chay tiep noi dung khac.
-  return `https://www.youtube.com/embed/${code}`;
+  // enablejsapi: trang hoc can doc giay dang xem va su kien het video de chan
+  // tua + tinh xong bai. disablekb: tat phim tat tua cua YouTube; rel=0: het
+  // bai khong goi y video cua kenh khac.
+  return `https://www.youtube.com/embed/${code}?enablejsapi=1&disablekb=1&rel=0`;
 }
 
 export function getEmbedUrl(url: string): string | null {
