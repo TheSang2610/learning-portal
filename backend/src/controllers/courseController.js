@@ -14,11 +14,18 @@ const Category = require('../models/categoryModel');
 const { summarizeCourses } = require('../utils/teachingStats');
 const { rankSuggestions } = require('../utils/rankSuggestions');
 const { phanTrang: paginate, fuzzyRegex } = require('../utils/queryParams');
+const { createSlug } = require('../utils/textUtils');
 const { monthKey, incrementViewCount, compareTrending, fillTrending } = require('../utils/viewCount');
 
 // Thu tu muc "Pho bien nhat". Khoa chua ai xem (du lieu cu truoc khi co bo dem)
 // thi xet tiep so hoc vien, roi khoa moi hon.
 const POPULAR_ORDER = { luotXem: -1, studentsCount: -1, createdAt: -1 };
+
+// Khoa da an hoac con ban nhap chi mo cho quan tri, giang vien cua khoa va nguoi da
+// ghi danh. Truoc 26/12/2026 an khoa la nguoi da mua cung bi 404 o trang hoc, ma
+// khoa co nguoi mua thi chi an duoc chu khong xoa duoc (deleteCourseAdmin).
+const canOpenCourse = async (course, user) =>
+    course.isPublished || (await canViewContent(course, user));
 
 // Tra khoa hoc ve cho nguoi goi, cat video/bai viet neu ho chua co quyen.
 //
@@ -38,21 +45,9 @@ const sendCourseForUser = async (courseDoc, user, res, extra = {}) => {
     return res.json(copy);
 };
 
-// Hàm tạo Slug URL thân thiện
-const slugify = (str) => {
-    str = str.toLowerCase();
-    str = str.replace(/à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ/g, "a");
-    str = str.replace(/è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ/g, "e");
-    str = str.replace(/ì|í|ị|ỉ|ĩ/g, "i");
-    str = str.replace(/ò|ó|ọ|ỏ|õ|ô|ồ|ố|ộ|ổ|ỗ|ơ|ờ|ớ|ợ|ở|ỡ/g, "o");
-    str = str.replace(/ù|ú|ụ|ủ|ũ|ư|ừ|ứ|ự|ử|ữ/g, "u");
-    str = str.replace(/ỳ|ý|ỵ|ỷ|ỹ/g, "y");
-    str = str.replace(/đ/g, "d");
-    str = str.replace(/[^a-z0-9 -]/g, ""); 
-    str = str.replace(/\s+/g, "-"); 
-    str = str.replace(/-+/g, "-"); 
-    return str;
-};
+// dai 200: cat 80 nhu bai viet thi hai khoa ten dai chi khac phan cuoi ("... phan 1",
+// "... phan 2") ra cung mot link va bi bao trung.
+const slugify = (title) => createSlug(title, { dai: 200, defaults: 'khoa-hoc' });
 
 // @desc    Tạo khóa học mới
 const createCourse = async (req, res) => {
@@ -200,7 +195,7 @@ const getCourseById = async (req, res) => {
                 populate: { path: 'student', select: 'name avatar' }
             });
 
-        if (course) {
+        if (course && (await canOpenCourse(course, req.user))) {
             await sendCourseForUser(course, req.user, res);
         } else {
             res.status(404).json({ message: 'Không tìm thấy khóa học' });
@@ -229,7 +224,7 @@ const teachingStatsFor = async (course) => {
 // @desc    Lấy chi tiết khóa học bằng Slug
 const getCourseBySlug = async (req, res) => {
     try {
-        const course = await Course.findOne({ slug: req.params.slug, isPublished: true })
+        const course = await Course.findOne({ slug: req.params.slug })
             .populate('instructor', 'name')
             // slug cho breadcrumb: link danh muc la /courses?category=<slug>.
             .populate('category', 'name slug')
@@ -240,7 +235,7 @@ const getCourseBySlug = async (req, res) => {
                 populate: { path: 'student', select: 'name avatar' }
             });
 
-        if (course) {
+        if (course && (await canOpenCourse(course, req.user))) {
             // Moi lan mo trang khoa hoc hay trang hoc (ca F5) la mot luot - ca hai
             // trang deu tai khoa qua dung duong nay. Khong await: dem luot hong
             // thi nguoi dung van phai xem duoc khoa hoc.
@@ -375,38 +370,12 @@ const updateCourse = async (req, res) => {
     }
 };
 
-// @desc    Bật/Tắt xuất bản khóa học
-const publishCourse = async (req, res) => {
-    try {
-        if (req.user.role !== 'admin') {
-            return res.status(403).json({ message: 'Hành động bị từ chối: Chỉ tài khoản Admin tối cao mới có quyền xuất bản khóa học.' });
-        }
-
-        const course = await Course.findById(req.params.id);
-        if (!course) {
-            return res.status(404).json({ message: 'Không tìm thấy khóa học cần xử lý.' });
-        }
-
-        if (req.body.isPublished !== undefined) {
-            course.isPublished = !!req.body.isPublished; 
-        }
-
-        const updatedCourse = await course.save();
-        res.json({
-            message: `Đã cập nhật trạng thái xuất bản: ${updatedCourse.isPublished ? "CÔNG KHAI" : "BẢN NHÁP"}`,
-            isPublished: updatedCourse.isPublished
-        });
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
 // @desc    Đăng ký khóa học
 const enrollInCourse = async (req, res) => {
     try {
         const courseId = req.params.id;
 
-        const course = await Course.findById(courseId).select('price lessons');
+        const course = await Course.findOne({ _id: courseId, isPublished: true }).select('price');
         if (!course) {
             return res.status(404).json({ message: 'Không tìm thấy khóa học' });
         }
@@ -454,42 +423,6 @@ const enrollInCourse = async (req, res) => {
     } catch (error) {
         console.error('enrollInCourse:', error.message);
         return res.status(500).json({ message: 'Không đăng ký được khóa học' });
-    }
-};
-
-// @desc    Xóa khóa học và dữ liệu liên quan
-const deleteCourse = async (req, res) => {
-    try {
-        const course = await Course.findById(req.params.id);
-        if (!course) {
-            return res.status(404).json({ message: 'Không tìm thấy khóa học để xóa' });
-        }
-
-        if (course.instructor.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
-            return res.status(403).json({ message: 'Bạn không có quyền xóa khóa học này' });
-        }
-
-        const Lesson = require('../models/Lesson');
-        const Enrollment = require('../models/Enrollment');
-        const Quiz = require('../models/Quiz');
-        const QuizAttempt = require('../models/QuizAttempt');
-
-        const quizzes = await Quiz.find({ course: course._id });
-        const quizIds = quizzes.map(q => q._id);
-
-        if (quizIds.length > 0) {
-            await QuizAttempt.deleteMany({ quiz: { $in: quizIds } });
-            await Quiz.deleteMany({ course: course._id });
-        }
-
-        await Lesson.deleteMany({ courseId: course._id });
-        await Enrollment.deleteMany({ course: course._id });
-
-        await course.deleteOne();
-
-        res.status(200).json({ message: 'Xóa khóa học, bài học và toàn bộ đề thi/lịch sử liên quan thành công!' });
-    } catch (error) {
-        res.status(500).json({ message: error.message });
     }
 };
 
@@ -613,10 +546,7 @@ const suggestCourses = async (req, res) => {
             learned.add(String(viewingCourse));
 
             const origin = await Course.findById(viewingCourse).select('category').lean();
-            if (origin?.category) {
-                const items = Array.isArray(origin.category) ? origin.category : [origin.category];
-                for (const c of items) learningCategories.add(String(c));
-            }
+            for (const c of [].concat(origin?.category ?? [])) learningCategories.add(String(c));
 
             const sameCourse = await Enrollment.find({ course: viewingCourse })
                 .select('student')
@@ -661,7 +591,7 @@ const suggestCourses = async (req, res) => {
                     .lean();
 
                 for (const k of myCourses) {
-                    if (k.category) learningCategories.add(String(k.category));
+                    for (const c of [].concat(k.category ?? [])) learningCategories.add(String(c));
                 }
 
                 // Nguoi khac cung hoc mot trong nhung khoa cua minh.
@@ -772,8 +702,6 @@ module.exports = {
     getCourseBySlug, 
     getInstructorCourses, 
     updateCourse, 
-    publishCourse, 
-    deleteCourse,
     enrollInCourse,
     getHomeSections,
     getAdminPopularCourses,

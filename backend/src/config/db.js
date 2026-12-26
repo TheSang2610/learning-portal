@@ -1,5 +1,10 @@
 const mongoose = require('mongoose');
 
+// Moi lenh ghi nam trong mongoose.connection.transaction(...) tu chay trong giao
+// dich do, khong phai truyen `session` qua tung ham. Quen truyen mot cho la lenh
+// do ghi thang ra ngoai va khong duoc hoan lai - loi khong ai nhin thay.
+mongoose.set('transactionAsyncLocalStorage', true);
+
 // Tren Vercel moi function chay trong mot container co the bi tat/bat lien tuc.
 // Cache PROMISE (khong phai co true/false) tren globalThis vi:
 //   - nhieu request cung den luc container vua khoi dong -> tat ca cho chung

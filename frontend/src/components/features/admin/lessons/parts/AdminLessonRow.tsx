@@ -10,10 +10,10 @@ import {
 } from "lucide-react";
 
 import { ADMIN_LESSONS as C } from "@/src/constants/admin/lessons-page";
+import { formatDuration } from "@/src/lib/time";
 import type { Quiz } from "@/src/services/quizService";
 import type { LessonRow } from "@/src/types/lesson";
 
-import { formatDuration } from "./LessonPreview";
 import styles from "../AdminLessons.module.scss";
 
 interface AdminLessonRowProps {

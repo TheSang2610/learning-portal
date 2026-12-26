@@ -8,8 +8,8 @@
 //   1. Chon noi luu: CSDL khi co ket noi, Map trong bo nho khi khong.
 //   2. Boc cac phep tang/khoa/xoa thanh mot API duy nhat, tra ve moc thoi gian
 //      dang so mili giay de ben goi khong phai phan biet Date voi number.
-//   3. Giu phan CHINH SACH (stillLocked / recordFailure) o mot cho, de ba noi dang
-//      dung no - dang nhap, dang ky, doi mat khau - khong the lech luat nhau.
+//   3. Giu phan CHINH SACH (stillLocked / claimAttempt) o mot cho, de cac noi dang
+//      dung no - dang nhap, doi mat khau - khong the lech luat nhau.
 //
 // KHONG BAO GIO de mot loi cua kho nay lam hong duong dang nhap. Bo dem hong
 // thi cung lam la mat mot lop phong thu; nem loi ra thi la tu tay tat luon
@@ -180,7 +180,7 @@ const readMany = async (khoas, now) => {
     return readManyMemory(khoas, now);
 };
 
-const increment = async (course, windowMs, now) => {
+const increment = async (course, windowMs, now = Date.now()) => {
     if (hasDb()) {
         try {
             return await incrementDb(course, windowMs, now);
@@ -222,6 +222,32 @@ const unlock = async (course) => {
     memoryStore.delete(course);
 };
 
+/**
+ * Tra lai MOT luot da dem truoc bang claimAttempt: go dung mat khau thi luot do
+ * khong phai lan sai.
+ *
+ * Go luon khoa: luot vua tra co the chinh la luot cham nguong. Neu so lan sai
+ * that su da day thi luot thu ke tiep lai cham nguong va khoa lai ngay.
+ */
+const giveBack = async (course) => {
+    if (hasDb()) {
+        try {
+            await RateLimitCounter.updateOne(
+                { _id: course, count: { $gt: 0 } },
+                { $inc: { count: -1 }, $set: { blockedUntil: null } },
+            );
+            return;
+        } catch (e) {
+            console.error('khoGioiHan.traLuot:', e.message);
+        }
+    }
+    const rec = memoryStore.get(course);
+    if (rec?.count > 0) {
+        rec.count -= 1;
+        rec.blockedUntil = null;
+    }
+};
+
 // --------------------------------------------------------------------------
 // Chinh sach dung chung
 // --------------------------------------------------------------------------
@@ -255,6 +281,29 @@ const recordFailure = async (course, nguong, windowMs, now = Date.now()) => {
     return rec;
 };
 
+/**
+ * Dem MOT luot thu truoc, roi ben goi moi duoc so mat khau. Tra ve so giay phai
+ * cho; 0 = duoc thu. `limits` la danh sach [khoa, nguong].
+ *
+ * LO HONG DA VA - doan mat khau song song: ban cu hoi "con bi khoa khong", so
+ * mat khau (~250ms), sai roi moi dem. Ban 60 lan doan cung luc thi ca 60 deu doc
+ * ra "chua khoa" truoc khi lan sai dau tien kip ghi, nen ca 60 deu duoc so -
+ * nguong 5 lan khong chan gi. Phep tang la nguyen tu, nen dem truoc thi dung 5
+ * luot qua cua du ban cung luc bao nhieu.
+ *
+ * Dem LAN LUOT va dung o khoa dau tien vuot nguong: mot IP ban don dap khong day
+ * duoc bo dem theo tai khoan len nguong de khoa nan nhan tren moi may khac.
+ */
+const claimAttempt = async (limits, windowMs, now = Date.now()) => {
+    for (const [course, nguong] of limits) {
+        const rec = await recordFailure(course, nguong, windowMs, now);
+        if (rec.count > nguong) {
+            return Math.ceil(((rec.blockedUntil || rec.expiresAt) - now) / 1000);
+        }
+    }
+    return 0;
+};
+
 // Chi dung cho test: xoa sach trang thai giua cac lan chay.
 const _resetForTest = () => memoryStore.clear();
 
@@ -263,7 +312,9 @@ module.exports = {
     tang: increment,
     lockAccount,
     unlock,
+    giveBack,
     stillLocked,
     recordFailure,
+    claimAttempt,
     _resetForTest,
 };

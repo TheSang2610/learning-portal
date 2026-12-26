@@ -1,9 +1,8 @@
 /**
  * Ban dac ta OpenAPI 3 cua Learning Portal API.
  *
- * Gan vao ung dung o index.js:
- *   /api/docs       giao dien Swagger UI
- *   /api/docs.json  ban dac ta tho, de nap vao Postman hay sinh client
+ * index.js tra ban nay o /api/docs.json. Trang /api-docs.html ben giao dien doc
+ * no de ve ra tai lieu; cung nap duoc vao Postman hay dung de sinh client.
  */
 
 const schemas = require("./schemas");

@@ -6,7 +6,6 @@ const {
     addNote,
     editNote,
     deleteNote,
-    myNotes,
 } = require('../controllers/noteController');
 
 const { protect } = require('../middlewares/authMiddleware');
@@ -15,12 +14,6 @@ const { protect } = require('../middlewares/authMiddleware');
 // khach. Moi ham trong controller deu loc them `user: req.user._id`, nen bo
 // `protect` o mot dong la truy van loc theo `undefined`.
 router.use(protect);
-
-// @route   GET /api/ghi-chu/cua-toi
-// @desc    Tat ca ghi chu cua toi (man hinh tong hop)
-//
-// Dat TRUOC '/:id' - de sau thi Express coi 'cua-toi' la mot ma ghi chu.
-router.get('/cua-toi', myNotes);
 
 // @route   GET /api/ghi-chu?courseId=...&lessonId=...
 // @desc    Ghi chu cua toi trong mot bai

@@ -5,12 +5,10 @@ const Course = require('../models/Course');
 const Enrollment = require('../models/Enrollment');
 const { activeFilter } = require('../utils/accessPeriod');
 const { transferInfo } = require('../config/payment');
-const { phanTrang: paginate } = require('../utils/queryParams');
-const { sendMail, daCauHinh: mailConfigured } = require('../config/mail');
-const { composeTransferReportMail } = require('../utils/orderMail');
-const VoucherUsage = require('../models/VoucherUsage');
 const { reserveUsage, refundVoucherUsage } = require('./voucherController');
-const { orderCourses, filterCourseIds } = require('../utils/orderCourses');
+const { normalizeCode } = require('../utils/calcDiscount');
+const { filterCourseIds } = require('../utils/orderCourses');
+const { phanTrang: paginate } = require('../utils/queryParams');
 
 const COURSE_FIELDS = 'title slug thumbnail price';
 
@@ -55,12 +53,13 @@ const orderShape = (order, course) => ({
     giaGoc: order.giaGoc ?? order.amount,
     maGiamGia: order.maGiamGia || null,
     soTienGiam: order.soTienGiam || 0,
+    // Don gio hang: khoa duoc giam. Giao dien gui lai khi lay ma moi cho don het han.
+    courseIdGiam: order.discountedCourse || null,
     expiresAt: order.expiresAt,
     // Giay con lai, tinh o may chu. De giao dien tu tru theo dong ho may nguoi
     // dung thi lech mui gio hay dong ho sai la dem sai.
     secondsLeft: Math.max(0, Math.floor((order.expiresAt.getTime() - Date.now()) / 1000)),
     paidAt: order.paidAt || null,
-    daBaoChuyenKhoanLuc: order.daBaoChuyenKhoanLuc || null,
     createdAt: order.createdAt,
     course: course ? courseSummary(course) : null,
     // Don gio hang: du moi khoa de trang thanh toan liet ke. Don mua le de
@@ -72,18 +71,38 @@ const orderShape = (order, course) => ({
         : null
 });
 
+/**
+ * Dong mot don DANG CHO (het han hoac huy) va tra lai luot ma giam gia: don do
+ * khong bao gio duoc tra tien, giu luot lai la vua tieu mot luot cua chien dich
+ * vua khoa luon nguoi dung do khong dung lai duoc ma.
+ *
+ * Dieu kien 'pending' nam ngay trong lenh ghi. LO HONG DA VA: ban cu doc don,
+ * kiem trang thai roi moi save() - bao co ngan hang ve dung vao giua thi 'paid'
+ * bi ghi de thanh 'expired', hoc vien da tra tien ma don bao het han.
+ *
+ * Tra ve false khi don khong con cho (vua duoc tra tien, hoac da dong).
+ */
+const closePending = async (orderId, status) => {
+    const { modifiedCount } = await Order.updateOne(
+        { _id: orderId, status: 'pending' },
+        { $set: { status } }
+    );
+    if (!modifiedCount) return false;
+    await refundVoucherUsage(orderId);
+    return true;
+};
+
 // Danh dau don qua han. Goi truoc khi tra don ve, thay vi chay mot tac vu nen:
 // he thong nay chay tren serverless nen khong co tien trinh song lau de dat
 // lich quet.
 const expireIfDue = async (order) => {
-    if (order.expired()) {
-        order.status = 'expired';
-        await order.save();
+    if (!order.expired()) return order;
 
-        // Tra lai luot ma giam gia. Don het han la don khong bao gio duoc tra
-        // tien, nen giu luot lai la vua tieu mot luot cua chien dich vua khoa
-        // luon nguoi dung do khong dung lai duoc ma (vuong moiNguoiMotLan).
-        await refundVoucherUsage(order._id);
+    if (await closePending(order._id, 'expired')) {
+        order.status = 'expired';
+    } else {
+        const current = await Order.findById(order._id).select('status paidAt').lean();
+        if (current) Object.assign(order, { status: current.status, paidAt: current.paidAt });
     }
     return order;
 };
@@ -94,11 +113,14 @@ const expireIfDue = async (order) => {
 // hien ten A); mua le A dang cho ma dat gio [B,A] thi bi chi muc duy nhat
 // (student, course) chan -> loi 500; con mua le B khi gio [A,B] dang cho thi
 // lot qua, tra hai lan cho B.
-const findOverlappingPending = async (studentId, ids) => {
+//
+// `replaced` la don sap bi thay vi nguoi dung doi ma giam gia - khong tinh la trung.
+const findOverlappingPending = async (studentId, ids, replaced) => {
     const list = await Order.find({
         student: studentId,
         status: 'pending',
-        $or: [{ course: { $in: ids } }, { courses: { $in: ids } }]
+        $or: [{ course: { $in: ids } }, { courses: { $in: ids } }],
+        ...(replaced ? { _id: { $ne: replaced._id } } : {})
     });
     for (const o of list) {
         await expireIfDue(o);
@@ -109,6 +131,89 @@ const findOverlappingPending = async (studentId, ids) => {
 
 const overlapMessage = (o) =>
     `Khóa này đang nằm trong đơn ${o.code} chờ thanh toán. Bạn thanh toán hoặc hủy đơn đó trước nhé.`;
+
+// Don dang cho co dung ma giam gia nguoi dung vua gui khong. Khong gui ma thi giu
+// nguyen don cu. Don gio hang con phai trung khoa duoc giam: cung mot ma, ap vao
+// khoa khac thi so tien khac.
+const hasSameVoucher = (order, rawCode, discountedCourse) => {
+    const code = normalizeCode(rawCode);
+    if (!code) return true;
+    return code === order.maGiamGia
+        && (!discountedCourse || String(order.discountedCourse) === discountedCourse);
+};
+
+/**
+ * Giu luot ma giam gia (neu co) roi tao don. Tra ve { order } hoac { cau } khi ma
+ * khong dung duoc / don cu vua doi trang thai.
+ *
+ * reserveUsage() TRU LUOT NGAY o day chu khong doi toi luc xac nhan don, va do
+ * la co chu dich: neu doi, thi mot ma con dung mot luot se duoc mười nguoi dat
+ * don cung luc, ca mười deu thay gia da giam, roi chin nguoi bi tu choi luc
+ * quan tri xac nhan - tuc la sau khi ho da chuyen tien. Doi lai, luot bi tru
+ * phai duoc HOAN khi don huy hoac het han - xem closePending.
+ *
+ * _id cua don sinh TRUOC de luot dung gan voi don ngay luc giu. Ban cu tao don
+ * xong moi gan va nuot loi: gan hong thi luot do mat luon khi don huy.
+ *
+ * `replaced` la don dang cho bi thay vi nguoi dung vua nhap ma giam gia khac.
+ * Dong no SAU khi giu duoc luot: ma khong dung duoc thi don cu van nguyen.
+ */
+const placeOrder = async ({ user, rawCode, discountedCourse, replaced, ...data }) => {
+    const _id = new mongoose.Types.ObjectId();
+    let place = { soTienGiam: 0, ma: null };
+
+    if (rawCode) {
+        place = await reserveUsage({
+            rawCode,
+            courseId: discountedCourse || data.course,
+            nguoiDung: user,
+            donHang: _id
+        });
+        if (!place.ok) return { cau: place.cau };
+    }
+
+    try {
+        if (replaced && !(await closePending(replaced._id, 'cancelled'))) {
+            await refundVoucherUsage(_id);
+            return { cau: `Đơn ${replaced.code} vừa đổi trạng thái, bạn tải lại trang giúp mình nhé.` };
+        }
+        const order = await createOrderWithUniqueCode({
+            ...data,
+            _id,
+            student: user._id,
+            // Gia da giam la gia THAT phai chuyen khoan: ma QR sinh theo `amount`,
+            // nen ghi gia goc vao day la nguoi dung chuyen thua tien.
+            amount: Math.max(0, data.giaGoc - place.soTienGiam),
+            maGiamGia: place.ma,
+            soTienGiam: place.soTienGiam,
+            discountedCourse,
+            expiresAt: new Date(Date.now() + ORDER_HOLD_MS)
+        });
+        return { order };
+    } catch (error) {
+        await refundVoucherUsage(_id);
+        throw error;
+    }
+};
+
+/**
+ * Tra don dang cho ve cho trang thanh toan.
+ *
+ * Don 0d (ma giam het tien) thi mo khoa luon: khong co khoan chuyen tien nao de
+ * cho, de 'pending' la hoc vien ngoi nhin ma QR 0d cho toi khi don het han.
+ */
+const sendOrder = async (res, httpStatus, order, course) => {
+    if (order.amount === 0) {
+        // Nap tre: adminOrderController require nguoc lai file nay.
+        const { unlockOrder } = require('./adminOrderController');
+        const outcome = await unlockOrder(order._id, {
+            note: 'Đơn 0đ, tự mở khóa',
+            confirmerName: 'Tự động: mã giảm giá trừ hết tiền'
+        });
+        if (outcome.ok) Object.assign(order, { status: 'paid', paidAt: outcome.don.paidAt });
+    }
+    return res.status(httpStatus).json({ order: orderShape(order, course) });
+};
 
 // @desc    Tao don hang cho mot khoa hoc co phi
 // @route   POST /api/orders
@@ -121,7 +226,8 @@ const createOrder = async (req, res) => {
             return res.status(400).json({ message: 'Thiếu hoặc sai mã khóa học' });
         }
 
-        const course = await Course.findById(courseId).select('title slug thumbnail price');
+        // Khoa da an thi khong ban nua, ke ca khi no con nam trong gio hang cu.
+        const course = await Course.findOne({ _id: courseId, isPublished: true }).select(COURSE_FIELDS);
         if (!course) {
             return res.status(404).json({ message: 'Không tìm thấy khóa học' });
         }
@@ -154,71 +260,33 @@ const createOrder = async (req, res) => {
             'courses.1': { $exists: false }
         });
 
+        // Tru khi ho vua nhap mot ma giam gia khac: tra lai don cu luc nay la lo di
+        // ma do va bat ho tra gia chua giam.
+        const rawCode = req.body?.maGiamGia;
+        let replaced = null;
         if (oldOrder) {
             await expireIfDue(oldOrder);
             if (oldOrder.status === 'pending') {
-                return res.status(200).json({ order: orderShape(oldOrder, course) });
+                if (hasSameVoucher(oldOrder, rawCode)) return await sendOrder(res, 200, oldOrder, course);
+                replaced = oldOrder;
             }
         }
 
-        const overlap = await findOverlappingPending(req.user._id, [courseId]);
+        const overlap = await findOverlappingPending(req.user._id, [courseId], replaced);
         if (overlap) {
             return res.status(409).json({ message: overlapMessage(overlap), code: overlap.code });
         }
 
-        // Ap ma giam gia neu co.
-        //
-        // reserveUsage() TRU LUOT NGAY o day chu khong doi toi luc xac nhan
-        // don, va do la co chu dich: neu doi, thi mot ma con dung mot luot se
-        // duoc mười nguoi dat don cung luc, ca mười deu thay gia da giam, roi
-        // chin nguoi bi tu choi luc quan tri xac nhan - tuc la sau khi ho da
-        // chuyen tien.
-        //
-        // Doi lai, luot bi tru phai duoc HOAN khi don huy hoac het han. Xem
-        // refundVoucherUsage va noi goi no o cancelOrder / expireIfDue.
-        let discountAmount = 0;
-        let usedVoucher = null;
-        let usageId = null;
-
-        if (req.body?.maGiamGia) {
-            const place = await reserveUsage({
-                rawCode: req.body.maGiamGia,
-                courseId,
-                nguoiDung: req.user
-            });
-
-            if (!place.ok) {
-                return res.status(400).json({ message: place.cau });
-            }
-
-            discountAmount = place.soTienGiam;
-            usedVoucher = place.ma;
-            usageId = place.usageId;
-        }
-
-        // Gia da giam la gia THAT phai chuyen khoan: ma QR sinh theo `amount`,
-        // nen ghi gia goc vao day la nguoi dung chuyen thua tien.
-        const amountDue = Math.max(0, course.price - discountAmount);
-
-        const order = await createOrderWithUniqueCode({
+        const { order, cau } = await placeOrder({
+            user: req.user,
+            rawCode,
+            replaced,
             course: courseId,
-            student: req.user._id,
-            amount: amountDue,
-            giaGoc: course.price,
-            maGiamGia: usedVoucher,
-            soTienGiam: discountAmount,
-            expiresAt: new Date(Date.now() + ORDER_HOLD_MS)
+            giaGoc: course.price
         });
+        if (cau) return res.status(400).json({ message: cau });
 
-        // Gan don vao luot dung de con hoan lai khi don bi huy.
-        if (usedVoucher) {
-            await VoucherUsage.updateOne(
-                { _id: usageId },
-                { $set: { donHang: order._id } }
-            ).catch(() => {});
-        }
-
-        return res.status(201).json({ order: orderShape(order, course) });
+        return await sendOrder(res, 201, order, course);
     } catch (error) {
         console.error('createOrder:', error.message);
         return res.status(500).json({ message: 'Không tạo được đơn hàng' });
@@ -241,7 +309,7 @@ const createCartOrder = async (req, res) => {
         }
         const ids = query.ds;
 
-        const courseList = await Course.find({ _id: { $in: ids } }).select(COURSE_FIELDS);
+        const courseList = await Course.find({ _id: { $in: ids }, isPublished: true }).select(COURSE_FIELDS);
         const theoId = new Map(courseList.map((k) => [String(k._id), k]));
         if (theoId.size !== ids.length) {
             return res.status(404).json({ message: 'Có khóa học trong giỏ không còn tồn tại, bạn bỏ nó ra rồi thử lại' });
@@ -266,75 +334,52 @@ const createCartOrder = async (req, res) => {
             return res.status(400).json({ message: `Bạn đã có khóa "${name}", hãy bỏ khỏi giỏ rồi thanh toán` });
         }
 
-        // Cung mot gio dang cho thi tra lai don cu - cung ly do nhu createOrder:
-        // bam hai lan ra hai ma, chuyen theo ma cu thi don moi khong bao gio khop.
+        // Ma giam gia an vao DUNG MOT khoa trong gio, giong o nhap ma tren
+        // trang gio hang.
+        const rawCode = req.body?.maGiamGia;
+        const discountedCourse = rawCode ? String(req.body.courseIdGiam || '') : null;
+        if (rawCode && !ids.includes(discountedCourse)) {
+            return res.status(400).json({ message: 'Mã giảm giá phải áp vào một khóa có trong giỏ' });
+        }
+
+        // Cung mot gio dang cho thi tra lai don cu, tru khi doi ma giam gia -
+        // cung ly do nhu createOrder: bam hai lan ra hai ma, chuyen theo ma cu
+        // thi don moi khong bao gio khop.
         const oldOrder = await Order.findOne({
             student: req.user._id,
             status: 'pending',
             courses: { $size: ids.length, $all: ids }
         });
+        let replaced = null;
         if (oldOrder) {
             await expireIfDue(oldOrder);
             if (oldOrder.status === 'pending') {
-                await oldOrder.populate('courses', COURSE_FIELDS);
-                return res.status(200).json({ order: orderShape(oldOrder, coursesInOrder[0]) });
+                if (hasSameVoucher(oldOrder, rawCode, discountedCourse)) {
+                    await oldOrder.populate('courses', COURSE_FIELDS);
+                    return await sendOrder(res, 200, oldOrder, coursesInOrder[0]);
+                }
+                replaced = oldOrder;
             }
         }
 
-        const overlap = await findOverlappingPending(req.user._id, ids);
+        const overlap = await findOverlappingPending(req.user._id, ids, replaced);
         if (overlap) {
             return res.status(409).json({ message: overlapMessage(overlap), code: overlap.code });
         }
 
-        // Ma giam gia an vao DUNG MOT khoa trong gio, giong o nhap ma tren
-        // trang gio hang. Tru luot ngay luc dat don - xem ghi chu o createOrder.
-        let discountAmount = 0;
-        let usedVoucher = null;
-        let usageId = null;
-        let discountedCourse = null;
-
-        if (req.body?.maGiamGia) {
-            discountedCourse = String(req.body.courseIdGiam || '');
-            if (!ids.includes(discountedCourse)) {
-                return res.status(400).json({ message: 'Mã giảm giá phải áp vào một khóa có trong giỏ' });
-            }
-
-            const place = await reserveUsage({
-                rawCode: req.body.maGiamGia,
-                courseId: discountedCourse,
-                nguoiDung: req.user
-            });
-            if (!place.ok) {
-                return res.status(400).json({ message: place.cau });
-            }
-
-            discountAmount = place.soTienGiam;
-            usedVoucher = place.ma;
-            usageId = place.usageId;
-        }
-
-        const originalTotal = coursesInOrder.reduce((t, k) => t + k.price, 0);
-
-        const order = await createOrderWithUniqueCode({
+        const { order, cau } = await placeOrder({
+            user: req.user,
+            rawCode,
+            discountedCourse,
+            replaced,
             course: ids[0],
             courses: ids,
-            student: req.user._id,
-            amount: Math.max(0, originalTotal - discountAmount),
-            giaGoc: originalTotal,
-            maGiamGia: usedVoucher,
-            soTienGiam: discountAmount,
-            expiresAt: new Date(Date.now() + ORDER_HOLD_MS)
+            giaGoc: coursesInOrder.reduce((t, k) => t + k.price, 0)
         });
-
-        if (usedVoucher) {
-            await VoucherUsage.updateOne(
-                { _id: usageId },
-                { $set: { donHang: order._id } }
-            ).catch(() => {});
-        }
+        if (cau) return res.status(400).json({ message: cau });
 
         await order.populate('courses', COURSE_FIELDS);
-        return res.status(201).json({ order: orderShape(order, coursesInOrder[0]) });
+        return await sendOrder(res, 201, order, coursesInOrder[0]);
     } catch (error) {
         console.error('createCartOrder:', error.message);
         return res.status(500).json({ message: 'Không tạo được đơn hàng cho giỏ' });
@@ -374,6 +419,8 @@ const getOrderByCode = async (req, res) => {
 // @desc    Danh sach don cua chinh minh
 // @route   GET /api/orders/my
 // @access  Dang nhap
+//
+// Giao dien khong goi, giu lai vi hai bao cao da nop co ghi API nay.
 const getMyOrders = async (req, res) => {
     try {
         const { trang: page, soDong: pageSize, skip } = paginate(req.query);
@@ -409,21 +456,14 @@ const getMyOrders = async (req, res) => {
 const cancelOrder = async (req, res) => {
     try {
         const code = String(req.params.code || '').toUpperCase().trim();
-        const order = await Order.findOne({ code: code });
-
-        if (!order || String(order.student) !== String(req.user._id)) {
+        const order = await Order.exists({ code, student: req.user._id });
+        if (!order) {
             return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
         }
 
-        if (order.status !== 'pending') {
+        if (!(await closePending(order._id, 'cancelled'))) {
             return res.status(400).json({ message: 'Đơn này không còn ở trạng thái chờ thanh toán' });
         }
-
-        order.status = 'cancelled';
-        await order.save();
-
-        // Tra lai luot ma giam gia - xem ghi chu o expireIfDue.
-        await refundVoucherUsage(order._id);
 
         return res.status(200).json({ message: 'Đã hủy đơn hàng' });
     } catch (error) {
@@ -432,84 +472,4 @@ const cancelOrder = async (req, res) => {
     }
 };
 
-
-/**
- * PUT /api/orders/:code/da-chuyen
- *
- * Hoc vien bam "Toi da chuyen khoan roi". Danh dau don va bao mail cho quan
- * tri de ho mo sao ke doi chieu.
- *
- * KHONG doi trang thai don sang 'paid'. Day chi la loi khai cua nguoi mua -
- * chi quan tri nhin thay tien vao tai khoan moi duoc xac nhan. Neu tin loi khai
- * ma mo khoa luon thi ai cung bam duoc nut nay de hoc mien phi.
- */
-const reportTransfer = async (req, res) => {
-    try {
-        const code = String(req.params.code || '').toUpperCase().trim();
-
-        const order = await Order.findOne({ code: code, student: req.user._id });
-        if (!order) {
-            return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
-        }
-        if (order.status === 'paid') {
-            return res.status(400).json({ message: 'Đơn này đã được xác nhận rồi' });
-        }
-        if (order.status === 'cancelled') {
-            return res.status(400).json({ message: 'Đơn này đã bị hủy, vui lòng đặt đơn mới' });
-        }
-
-        // Da qua han thi don chuyen sang 'expired' - nhung VAN nhan bao va van
-        // gui mail. Nguoi ta co the vua chuyen khoan xong o phut thu 16; tu
-        // choi luc nay la tien da di ma khong ai biet de doi chieu.
-        const overdue = order.expired();
-        await expireIfDue(order);
-
-        // Bam nhieu lan thi giu moc DAU TIEN, khong day moc len moi lan bam.
-        // Moc do la "nguoi nay cho tu luc nao" - day len thi don cho lau nhat
-        // lai trong nhu don moi nhat, va bi xu ly sau cung.
-        const isFirstTime = !order.daBaoChuyenKhoanLuc;
-        if (isFirstTime) {
-            order.daBaoChuyenKhoanLuc = new Date();
-            await order.save();
-        }
-
-        let mail = { daGui: false, lyDo: 'chua_cau_hinh' };
-        if (isFirstTime) {
-            // Don gio hang: liet ke du ten de quan tri biet mot lan chuyen nay
-            // tra cho nhung khoa nao.
-            const courseList = await Course.find({ _id: { $in: orderCourses(order) } }).select('title');
-            mail = await sendMail(
-                composeTransferReportMail({
-                    orderCode: order.code,
-                    soTien: order.amount,
-                    studentName: req.user.name || req.user.email,
-                    studentEmail: req.user.email,
-                    tenKhoa: courseList.map((k) => k.title).join(', ') || 'Khóa học',
-                    reportedAt: order.daBaoChuyenKhoanLuc,
-                    daQuaHan: overdue,
-                    adminUrl: process.env.FRONTEND_URL
-                        ? `${process.env.FRONTEND_URL.replace(/\/+$/, '')}/admin/orders`
-                        : ''
-                })
-            );
-        }
-
-        return res.json({
-            message: overdue
-                ? 'Đã ghi nhận. Mã này đã quá hạn giữ đơn nên ban quản trị sẽ đối chiếu kỹ hơn, có thể lâu hơn bình thường.'
-                : 'Đã báo cho ban quản trị. Bạn chờ đối chiếu sao kê giúp nhé.',
-            daBaoChuyenKhoanLuc: order.daBaoChuyenKhoanLuc,
-            daQuaHan: overdue,
-            // Bao ro cho giao dien biet mail co di duoc khong: chua cau hinh mail
-            // thi hoc vien can duoc nhac lien he quan tri bang duong khac, chu
-            // khong ngoi cho mot cai mail khong bao gio den.
-            daGuiMail: mail.daGui,
-            mailDaCauHinh: mailConfigured()
-        });
-    } catch (error) {
-        console.error('baoDaChuyenKhoan:', error.message);
-        return res.status(500).json({ message: 'Không gửi được thông báo' });
-    }
-};
-
-module.exports = { createOrder, createCartOrder, reportTransfer, getOrderByCode, getMyOrders, cancelOrder, orderShape, expireIfDue };
+module.exports = { createOrder, createCartOrder, getOrderByCode, getMyOrders, cancelOrder, orderShape, expireIfDue, hasSameVoucher };

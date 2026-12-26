@@ -1,20 +1,16 @@
 /**
- * Soan mail bao quan tri "co nguoi vua bao da chuyen khoan".
+ * Soan mail bao quan tri "don da xac nhan, khoa hoc da mo".
  *
  * Tach ra khoi cho gui de kiem thu duoc: CI khong co tai khoan mail nao, nen
  * chi phan soan chu moi chay test duoc.
- *
- * Muc tieu cua noi dung mail: quan tri doc xong la MO APP NGAN HANG TIM DUOC
- * NGAY, khong phai mo lai trang quan tri de tra cuu. Nen ba thu quan trong
- * nhat - noi dung chuyen khoan, so tien, thoi diem - nam ngay dau mail.
  */
 
 /**
  * Doi ky tu dac biet thanh thuc the HTML.
  *
  * BAT BUOC: ten va email hoc vien la chuoi NGUOI DUNG TU DAT. Mot nguoi dat
- * ten la `<img src=x onerror=...>` roi bao da chuyen khoan la ma do chay ngay
- * trong hop thu cua quan tri. Nhieu ung dung mail chan script, nhung khong phai
+ * ten la `<img src=x onerror=...>` roi mua mot khoa la ma do chay ngay trong hop
+ * thu cua quan tri. Nhieu ung dung mail chan script, nhung khong phai
  * cai nao cung chan, va the <a> hay <img> thi hau nhu deu cho qua.
  */
 const thoat = (tho) =>
@@ -32,83 +28,6 @@ const formatTime = (moc) => {
     if (Number.isNaN(d.getTime())) return 'không rõ';
     // Gio Viet Nam, vi quan tri doi chieu voi sao ke ngan hang Viet Nam.
     return d.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-};
-
-/**
- * @param {object} tin
- * @param {string} tin.orderCode        ma don, cung la noi dung chuyen khoan
- * @param {number} tin.soTien
- * @param {string} tin.studentName
- * @param {string} tin.studentEmail
- * @param {string} tin.tenKhoa
- * @param {Date}   tin.reportedAt       thoi diem hoc vien bam "toi da chuyen"
- * @param {boolean} tin.daQuaHan    ma da qua 15 phut chua
- * @param {string} [tin.adminUrl] link toi trang don hang
- */
-const composeTransferReportMail = (messages) => {
-    const {
-        orderCode,
-        soTien: amount,
-        studentName,
-        studentEmail,
-        tenKhoa: courseTitle,
-        reportedAt,
-        daQuaHan: overdue,
-        adminUrl
-    } = messages;
-
-    const money = formatMoney(amount);
-    const hour = formatTime(reportedAt);
-
-    // Ma don nam ngay tren tieu de: quan tri tim trong hop thu bang chinh cai
-    // ma do, khong phai mo tung mail ra doc.
-    const title = `[aLMS] ${orderCode} · ${money} · ${studentName} báo đã chuyển khoản`;
-
-    const expiryWarning = overdue
-        ? 'Mã này đã quá hạn giữ đơn 15 phút. Nếu đối chiếu thấy tiền đã về thì vẫn xác nhận được — hạn 15 phút chỉ để đơn thôi treo trên màn hình học viên.'
-        : '';
-
-    const plainText = [
-        `Học viên vừa báo đã chuyển khoản.`,
-        ``,
-        `Tìm trong sao kê ngân hàng theo nội dung: ${orderCode}`,
-        `Số tiền:   ${money}`,
-        `Báo lúc:   ${hour}`,
-        ``,
-        `Học viên:  ${studentName} <${studentEmail}>`,
-        `Khóa học:  ${courseTitle}`,
-        ...(expiryWarning ? ['', expiryWarning] : []),
-        ``,
-        `Đối chiếu xong thì vào trang Đơn hàng bấm Xác nhận.`,
-        ...(adminUrl ? [adminUrl] : [])
-    ].join('\n');
-
-    const htmlBody = `
-<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#0f172a;line-height:1.6">
-  <p style="margin:0 0 16px">Học viên vừa báo đã chuyển khoản.</p>
-
-  <div style="border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin:0 0 16px;background:#f8fafc">
-    <p style="margin:0 0 4px;font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.05em">Tìm trong sao kê theo nội dung</p>
-    <p style="margin:0 0 14px;font-size:24px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,monospace">${thoat(orderCode)}</p>
-    <p style="margin:0"><strong>Số tiền:</strong> ${thoat(money)}</p>
-    <p style="margin:0"><strong>Báo lúc:</strong> ${thoat(hour)}</p>
-  </div>
-
-  <p style="margin:0 0 4px"><strong>Học viên:</strong> ${thoat(studentName)} &lt;${thoat(studentEmail)}&gt;</p>
-  <p style="margin:0 0 16px"><strong>Khóa học:</strong> ${thoat(courseTitle)}</p>
-
-  ${expiryWarning
-        ? `<p style="margin:0 0 16px;padding:12px;border-radius:10px;background:#fffbeb;color:#92400e;font-size:14px">${thoat(expiryWarning)}</p>`
-        : ''}
-
-  <p style="margin:0 0 16px;color:#475569;font-size:14px">Đối chiếu sao kê xong thì vào trang Đơn hàng bấm Xác nhận.</p>
-
-  ${adminUrl
-        ? `<a href="${thoat(adminUrl)}" style="display:inline-block;background:#0056d2;color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-weight:700">Mở trang Đơn hàng</a>`
-        : ''}
-</div>`.trim();
-
-    return { tieuDe: title, htmlBody, plainText };
 };
 
 /**
@@ -180,4 +99,4 @@ const composeOrderConfirmedMail = (messages) => {
     return { tieuDe: title, htmlBody, plainText };
 };
 
-module.exports = { composeTransferReportMail, composeOrderConfirmedMail, thoat };
+module.exports = { composeOrderConfirmedMail, thoat };

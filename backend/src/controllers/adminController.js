@@ -24,6 +24,10 @@ const Certificate = require('../models/Certificate');
 const { phanTrang: paginate, fuzzyRegex } = require('../utils/queryParams');
 const Review = require('../models/Review');
 const Quiz = require('../models/Quiz');
+const QuizAttempt = require('../models/QuizAttempt');
+const Order = require('../models/Order');
+const { ordersContainingCourse } = require('../utils/orderCourses');
+const { recountStudents } = require('../utils/enrollment');
 const { buildDailySeries, compareWindows, vnDateKey } = require('../utils/dailySeries');
 const LoginActivity = require('../models/LoginActivity');
 
@@ -112,28 +116,37 @@ const getDashboardActivity = async (req, res) => {
 
 const getDashboardStatistics = async (req, res) => {
     try {
-        const totalUsers = await User.countDocuments();
-        const totalStudents = await User.countDocuments({ role: 'student' });
-        const totalInstructors = await User.countDocuments({ role: 'instructor' });
-        const totalAdmins = await User.countDocuments({ role: 'admin' });
+        const [
+            totalUsers, totalStudents, totalInstructors, totalAdmins,
+            totalCourses, publishedCourses, draftCourses,
+            totalEnrollments, activeEnrollments, completedEnrollments,
+            totalCertificates, validCertificates,
+            totalReviews, averageRating,
+            totalQuizzes
+        ] = await Promise.all([
+            User.countDocuments(),
+            User.countDocuments({ role: 'student' }),
+            User.countDocuments({ role: 'instructor' }),
+            User.countDocuments({ role: 'admin' }),
 
-        const totalCourses = await Course.countDocuments();
-        const publishedCourses = await Course.countDocuments({ isPublished: true });
-        const draftCourses = await Course.countDocuments({ isPublished: false });
+            Course.countDocuments(),
+            Course.countDocuments({ isPublished: true }),
+            Course.countDocuments({ isPublished: false }),
 
-        const totalEnrollments = await Enrollment.countDocuments();
-        const activeEnrollments = await Enrollment.countDocuments({ status: 'active' });
-        const completedEnrollments = await Enrollment.countDocuments({ status: 'completed' });
+            Enrollment.countDocuments(),
+            Enrollment.countDocuments({ status: 'active' }),
+            Enrollment.countDocuments({ status: 'completed' }),
 
-        const totalCertificates = await Certificate.countDocuments();
-        const validCertificates = await Certificate.countDocuments({ isValid: true });
+            Certificate.countDocuments(),
+            Certificate.countDocuments({ isValid: true }),
 
-        const totalReviews = await Review.countDocuments();
-        const averageRating = await Review.aggregate([
-            { $group: { _id: null, avgRating: { $avg: '$rating' } } }
+            Review.countDocuments(),
+            Review.aggregate([
+                { $group: { _id: null, avgRating: { $avg: '$rating' } } }
+            ]),
+
+            Quiz.countDocuments()
         ]);
-
-        const totalQuizzes = await Quiz.countDocuments();
 
         res.json({
             users: {
@@ -209,43 +222,6 @@ const getAllUsers = async (req, res) => {
     }
 };
 
-// @desc    Get user details
-// @route   GET /api/admin/users/:id
-const getUserDetails = async (req, res) => {
-    try {
-        const user = await User.findById(req.params.id)
-            .select('-password')
-            .populate('enrolledCourses', 'title price')
-            .populate('createdCourses', 'title isPublished');
-
-        if (!user) {
-            return res.status(404).json({ message: 'User không tìm thấy' });
-        }
-
-        // Get enrollment stats
-        const enrollmentStats = await Enrollment.aggregate([
-            { $match: { student: user._id } },
-            {
-                $group: {
-                    _id: '$status',
-                    count: { $sum: 1 }
-                }
-            }
-        ]);
-
-        // Get certificates count
-        const certificatesCount = await Certificate.countDocuments({ student: user._id });
-
-        res.json({
-            ...user.toObject(),
-            enrollmentStats,
-            certificatesCount
-        });
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
 // @desc    Ban/Unban user
 // @route   PUT /api/admin/users/:id/status
 const updateUserStatus = async (req, res) => {
@@ -314,20 +290,26 @@ const deleteUserAdmin = async (req, res) => {
         // lam bai mo coi tung lam trang thong ke quiz 500. Don hang va bao co ngan
         // hang GIU lai - do la so sach tien.
         const uid = user._id;
-        const reviewedCourses = await Review.distinct('course', { student: uid });
+        const [reviewedCourses, enrolledCourses] = await Promise.all([
+            Review.distinct('course', { student: uid }),
+            Enrollment.distinct('course', { student: uid })
+        ]);
         await Promise.all([
             Enrollment.deleteMany({ student: uid }),
             Certificate.deleteMany({ student: uid }),
             Review.deleteMany({ student: uid }),
             require('../models/Achievement').deleteMany({ student: uid }),
-            require('../models/QuizAttempt').deleteMany({ student: uid }),
+            QuizAttempt.deleteMany({ student: uid }),
             require('../models/PracticeAttempt').deleteMany({ user: uid }),
             require('../models/Notification').deleteMany({ user: uid }),
             require('../models/LessonNote').deleteMany({ user: uid }),
             require('../models/SavedItem').deleteMany({ user: uid })
         ]);
         const { updateCourseRating } = require('./reviewController');
-        await Promise.all(reviewedCourses.map((c) => updateCourseRating(c)));
+        await Promise.all([
+            ...reviewedCourses.map((c) => updateCourseRating(c)),
+            ...enrolledCourses.map((c) => recountStudents(c))
+        ]);
 
         await user.deleteOne();
         res.json({ message: 'User đã bị xóa' });
@@ -540,38 +522,6 @@ const getAllCourses = async (req, res) => {
     }
 };
 
-// @desc    Get course details
-// @route   GET /api/admin/courses/:id
-const getCourseDetailsAdmin = async (req, res) => {
-    try {
-        // KHONG populate 'students': Course khong he co truong do (chi co
-        // `studentsCount`), nen dong ay lam duong nay nem loi voi MOI khoa hoc.
-        // So nguoi hoc lay tu Enrollment o duoi, dung nguon that.
-        const course = await Course.findById(req.params.id)
-            .populate('instructor', 'name email')
-            .populate('category', 'name')
-            .populate('lessons');
-
-        if (!course) {
-            return res.status(404).json({ message: 'Khóa học không tìm thấy' });
-        }
-
-        const enrollmentsCount = await Enrollment.countDocuments({ course: course._id });
-        const completedCount = await Enrollment.countDocuments({
-            course: course._id,
-            status: 'completed'
-        });
-
-        res.json({
-            ...course.toObject(),
-            enrollmentsCount,
-            completedCount
-        });
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
 // @desc    Publish/Unpublish course
 // @route   PUT /api/admin/courses/:id/publish
 const updateCoursePublishStatus = async (req, res) => {
@@ -612,19 +562,33 @@ const deleteCourseAdmin = async (req, res) => {
             return res.status(404).json({ message: 'Khóa học không tìm thấy' });
         }
 
-        // 🚀 CÁCH 1: XÓA SẠCH BÀI HỌC THUỘC KHÓA HỌC NÀY TRƯỚC
-        const Lesson = require('../models/Lesson'); // Import trực tiếp model Lesson vào đây
-        await Lesson.deleteMany({ courseId: course._id });
+        // Con nguoi dang hoc, da tra tien hay dang cho chuyen khoan thi CHAN. Ban
+        // cu xoa thang: mat quyen hoc da mua va chung nhan, khong lay lai duoc.
+        const [learner, order] = await Promise.all([
+            Enrollment.exists({ course: course._id, status: { $ne: 'dropped' } }),
+            Order.exists({
+                $and: [
+                    ordersContainingCourse(course._id),
+                    { $or: [{ status: 'paid' }, { status: 'pending', expiresAt: { $gt: new Date() } }] }
+                ]
+            })
+        ]);
+        if (learner || order) {
+            return res.status(409).json({
+                message: 'Khóa học đã có người học hoặc người mua nên không xóa được. Hãy ẩn khóa (bỏ xuất bản) thay vì xóa.'
+            });
+        }
 
-        // Delete enrollments liên quan đến khóa học
-        await Enrollment.deleteMany({ course: course._id });
-
-        // Delete certificates liên quan đến khóa học
-        await Certificate.deleteMany({ course: course._id });
-
-        // Tiến hành xóa khóa học khỏi DB
+        const quizIds = await Quiz.distinct('_id', { course: course._id });
+        await QuizAttempt.deleteMany({ quiz: { $in: quizIds } });
+        await Promise.all([
+            Quiz.deleteMany({ course: course._id }),
+            Lesson.deleteMany({ courseId: course._id }),
+            Enrollment.deleteMany({ course: course._id }),
+            Certificate.deleteMany({ course: course._id })
+        ]);
         await course.deleteOne();
-        
+
         res.json({ message: 'Khóa học và toàn bộ bài học liên quan đã bị xóa thành công' });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -666,32 +630,6 @@ const getAllEnrollments = async (req, res) => {
     }
 };
 
-// @desc    Get enrollment details
-// @route   GET /api/admin/enrollments/:id
-const getEnrollmentDetailsAdmin = async (req, res) => {
-    try {
-        // Hai loi o ban cu, ca hai deu o ngay day:
-        //
-        //   .populate('student')          -> khong gioi han truong nen keo ve
-        //     CA chuoi bam mat khau (User khong dat select:false cho password).
-        //     Chua lo ra ngoai bao gio vi dong duoi day lam ca ham nem loi truoc.
-        //   .populate('completedLessons') -> Enrollment khong co truong nay
-        //     (ten that la `lessonProgress`), nen duong nay tra 500 voi MOI ban ghi.
-        const enrollment = await Enrollment.findById(req.params.id)
-            .populate('course')
-            .populate('student', 'name email avatar')
-            .populate('lessonProgress.lesson', 'title');
-
-        if (!enrollment) {
-            return res.status(404).json({ message: 'Enrollment không tìm thấy' });
-        }
-
-        res.json(enrollment);
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
 // @desc    Update enrollment status
 // @route   PUT /api/admin/enrollments/:id/status
 const updateEnrollmentStatus = async (req, res) => {
@@ -714,6 +652,7 @@ const updateEnrollmentStatus = async (req, res) => {
         }
 
         const updatedEnrollment = await enrollment.save();
+        await recountStudents(enrollment.course);
         res.json(updatedEnrollment);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -755,27 +694,6 @@ const getAllCertificates = async (req, res) => {
     }
 };
 
-// @desc    Verify certificate
-// @route   POST /api/admin/certificates/:verificationCode/verify
-const verifyCertificate = async (req, res) => {
-    try {
-        const certificate = await Certificate.findOne({
-            verificationCode: req.params.verificationCode
-        }).populate('student', 'name email').populate('course', 'title');
-
-        if (!certificate) {
-            return res.status(404).json({ message: 'Chứng chỉ không tìm thấy' });
-        }
-
-        res.json({
-            isValid: certificate.isValid,
-            certificate
-        });
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
 // @desc    Revoke certificate
 // @route   PUT /api/admin/certificates/:id/revoke
 const revokeCertificate = async (req, res) => {
@@ -797,79 +715,19 @@ const revokeCertificate = async (req, res) => {
     }
 };
 
-// @desc    Get all reviews
-// @route   GET /api/admin/reviews
-const getAllReviews = async (req, res) => {
-    try {
-        const { courseId, studentId, rating } = req.query;
-        const { trang: page, soDong: pageSize, skip } = paginate(req.query);
-
-        const filter = {};
-        if (courseId) filter.course = courseId;
-        if (studentId) filter.student = studentId;
-        // parseInt('abc') ra NaN, ma Mongo tu choi NaN o truong so -> 500.
-        // Chi loc khi that su la mot diem hop le 1..5.
-        const score = Number.parseInt(rating, 10);
-        if (Number.isInteger(score) && score >= 1 && score <= 5) filter.rating = score;
-
-        const reviews = await Review.find(filter)
-            .populate('course', 'title')
-            .populate('student', 'name email avatar')
-            .limit(pageSize)
-            .skip(skip)
-            .sort({ createdAt: -1 });
-
-        const total = await Review.countDocuments(filter);
-
-        res.json({
-            reviews,
-            pagination: {
-                total,
-                page: page,
-                pages: Math.ceil(total / pageSize),
-                limit: pageSize
-            }
-        });
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
-// @desc    Delete review
-// @route   DELETE /api/admin/reviews/:id
-const deleteReviewAdmin = async (req, res) => {
-    try {
-        const review = await Review.findById(req.params.id);
-        if (!review) {
-            return res.status(404).json({ message: 'Review không tìm thấy' });
-        }
-
-        await review.deleteOne();
-        res.json({ message: 'Review đã bị xóa' });
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
 module.exports = {
     getDashboardActivity,
     getDashboardStatistics,
     getAllUsers,
-    getUserDetails,
     createUserAdmin,
     updateUserAdmin,
     updateUserStatus,
     deleteUserAdmin,
     getAllCourses,
-    getCourseDetailsAdmin,
     updateCoursePublishStatus,
     deleteCourseAdmin,
     getAllEnrollments,
-    getEnrollmentDetailsAdmin,
     updateEnrollmentStatus,
     getAllCertificates,
-    verifyCertificate,
-    revokeCertificate,
-    getAllReviews,
-    deleteReviewAdmin
+    revokeCertificate
 };

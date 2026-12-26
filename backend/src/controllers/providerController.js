@@ -1,21 +1,8 @@
 const Provider = require("../models/providerModel"); 
 const { uploadToCloudinary } = require("../utils/uploadCloud");
+const { createSlug } = require("../utils/textUtils");
 
-
-const slugify = (str) => {
-    str = str.toLowerCase();
-    str = str.replace(/à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ/g, "a");
-    str = str.replace(/è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ/g, "e");
-    str = str.replace(/ì|í|ị|ỉ|ĩ/g, "i");
-    str = str.replace(/ò|ó|ọ|ỏ|õ|ô|ồ|ố|ộ|ổ|ỗ|ơ|ờ|ớ|ợ|ở|ỡ/g, "o");
-    str = str.replace(/ù|ú|ụ|ủ|ũ|ư|ừ|ứ|ự|ử|ữ/g, "u");
-    str = str.replace(/ỳ|ý|ỵ|ỷ|ỹ/g, "y");
-    str = str.replace(/đ/g, "d");
-    str = str.replace(/[^a-z0-9 -]/g, ""); 
-    str = str.replace(/\s+/g, "-"); 
-    str = str.replace(/-+/g, "-"); 
-    return str;
-};
+const slugify = (name) => createSlug(name, { dai: 200, defaults: "doi-tac" });
 
 // @desc    Lấy toàn bộ danh sách đối tác (Sắp xếp mới nhất lên đầu)
 // @route   GET /api/providers
@@ -125,24 +112,9 @@ const deleteProvider = async (req, res) => {
     }
 };
 
-// @desc    Lấy chi tiết đối tác theo slug (Phục vụ SEO trang đối tác)
-// @route   GET /api/providers/slug/:slug
-const getProviderBySlug = async (req, res) => {
-    try {
-        const provider = await Provider.findOne({ slug: req.params.slug });
-        if (!provider) {
-            return res.status(404).json({ message: "Không tìm thấy đối tác" });
-        }
-        res.status(200).json(provider);
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
 module.exports = { 
     getProviders, 
     createProvider, 
     updateProvider, 
-    deleteProvider, 
-    getProviderBySlug 
+    deleteProvider
 };

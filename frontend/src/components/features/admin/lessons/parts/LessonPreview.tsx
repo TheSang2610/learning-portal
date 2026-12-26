@@ -14,6 +14,7 @@ import {
 import LessonPlayer from "@/src/components/features/portal/learn/parts/LessonPlayer";
 import { useLessonVideo } from "@/src/components/features/portal/learn/hooks/useLessonVideo";
 import { ADMIN_LESSONS } from "@/src/constants/admin/lessons-page";
+import { formatDuration } from "@/src/lib/time";
 import { getLessonById, type Lesson } from "@/src/services/lesson.api";
 import type { Quiz, QuizQuestion } from "@/src/services/quizService";
 import { getEmbedUrl } from "@/src/services/videoEmbed";
@@ -29,17 +30,6 @@ interface LessonPreviewProps {
   quizOfLesson: (lessonId: string) => Quiz | undefined;
   onNavigate: (index: number) => void;
   onClose: () => void;
-}
-
-/** Thoi luong luu dang chuoi "12:30" (model Lesson) hoac so giay (du lieu cu). */
-export function formatDuration(value?: number | string) {
-  if (value === undefined || value === null || value === "") return "";
-  if (typeof value === "string" && value.includes(":")) return value;
-  const seconds = Math.round(Number(value));
-  if (!Number.isFinite(seconds) || seconds <= 0) return "";
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${m}:${String(s).padStart(2, "0")}`;
 }
 
 /**
@@ -92,7 +82,11 @@ export default function LessonPreview({
   const current = loaded?.id === row?._id ? loaded : undefined;
   const lesson = current?.lesson;
   const embedVideo = lesson?.videoUrl ? getEmbedUrl(lesson.videoUrl) : null;
-  const { videoError, setVideoError } = useLessonVideo(lesson?.videoUrl, videoRef);
+  const { videoError, setVideoError } = useLessonVideo(
+    lesson?.videoUrl,
+    videoRef,
+    lesson?._id,
+  );
   const quiz = row ? quizOfLesson(row._id) : undefined;
 
   if (!row) return null;

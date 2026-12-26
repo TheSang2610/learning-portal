@@ -33,6 +33,17 @@ export function clockFormat(seconds: number): string {
   return `${String(Math.floor(hidden / 60)).padStart(2, "0")}:${String(hidden % 60).padStart(2, "0")}`;
 }
 
+/** Thoi luong luu dang chuoi "12:30" (model Lesson) hoac so giay (du lieu cu). */
+export function formatDuration(value?: number | string) {
+  if (value === undefined || value === null || value === "") return "";
+  if (typeof value === "string" && value.includes(":")) return value;
+  const seconds = Math.round(Number(value));
+  if (!Number.isFinite(seconds) || seconds <= 0) return "";
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
 /**
  * "22:32 29/11" theo gio may - kieu moc gio cua bang thong bao, khi nguoi doc
  * can biet chinh xac luc nao (khac `gap` o tren). Chuoi hong thi tra chuoi rong.

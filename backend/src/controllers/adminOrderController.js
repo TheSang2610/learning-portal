@@ -1,3 +1,5 @@
+const mongoose = require('mongoose');
+
 const Order = require('../models/Order');
 const { createEnrollment } = require('../utils/enrollment');
 const { phanTrang: paginate, fuzzyRegex } = require('../utils/queryParams');
@@ -37,7 +39,7 @@ const getOrdersAdmin = async (req, res) => {
             query.code = fuzzyRegex(String(req.query.search).toUpperCase());
         }
 
-        const [items, total, pending, reported] = await Promise.all([
+        const [items, total, pending] = await Promise.all([
             Order.find(query)
                 .populate('course', 'title slug price')
                 .populate('courses', 'title slug price')
@@ -48,14 +50,7 @@ const getOrdersAdmin = async (req, res) => {
                 .limit(pageSize)
                 .lean(),
             Order.countDocuments(query),
-            Order.countDocuments({ status: 'pending' }),
-            // Don co nguoi DANG NGOI CHO: ho da bam "toi da chuyen khoan" va
-            // dang doi doi chieu. Dem rieng vi day moi la con so quan tri can
-            // xu ly ngay, con 'pending' thi gom ca don vua mo ra chua lam gi.
-            Order.countDocuments({
-                status: { $in: ['pending', 'expired'] },
-                daBaoChuyenKhoanLuc: { $ne: null }
-            })
+            Order.countDocuments({ status: 'pending' })
         ]);
 
         return res.status(200).json({
@@ -63,8 +58,7 @@ const getOrdersAdmin = async (req, res) => {
             page: page,
             limit: pageSize,
             total: total,
-            pendingCount: pending,
-            daBaoCount: reported
+            pendingCount: pending
         });
     } catch (error) {
         console.error('getOrdersAdmin:', error.message);
@@ -76,15 +70,16 @@ const getOrdersAdmin = async (req, res) => {
  * Danh dau don DA TRA va mo moi khoa trong don. Mot cua duy nhat cho ca quan tri
  * bam tay (confirmOrder) lan webhook ngan hang (bankWebhookController).
  *
- * KHOA DON TRUOC, mo khoa sau. Ban cu lam nguoc lai (ghi danh roi moi luu
- * 'paid') - khi chi co quan tri bam thi khong sao, nhung tu khi webhook cung
- * xac nhan duoc, quan tri bam dung luc bao co ve la ca hai cung chay het: hai
- * mail, hai thong bao. findOneAndUpdate co dieu kien trang thai chi cho DUNG MOT
- * ben qua cua.
+ * KHOA DON TRUOC, mo khoa sau: quan tri bam dung luc bao co ve thi dieu kien
+ * trang thai chi cho DUNG MOT ben qua cua, khong thi hai mail, hai thong bao.
+ *
+ * Tat ca nam trong MOT giao dich: hoac don 'paid' va moi khoa da mo, hoac khong
+ * co gi doi. LO HONG DA VA: ban cu tu tra don ve 'pending' khi ghi danh loi, ma
+ * mang rot dung luc do thi buoc tra ve cung hong - don 'paid' ma khoa chua mo,
+ * hoac don gio hang mo duoc hai khoa trong ba roi lan sau cong thua ngay hoc.
  *
  * Tra ve { ok:false } khi don khong con o trang thai nhan tien (da tra, da huy,
- * hoac ben khac vua xu ly). Loi CSDL luc ghi danh thi tra don ve 'pending' roi
- * nem tiep: de don 'paid' ma khoa chua mo la hoc vien mat tien ma khong ai biet.
+ * hoac ben khac vua xu ly).
  */
 const PAYABLE_STATUSES = ['pending', 'expired'];
 
@@ -92,34 +87,34 @@ const unlockOrder = async (orderId, { confirmedBy = null, note, confirmerName = 
     const $set = { status: 'paid', paidAt: new Date(), confirmedBy };
     if (typeof note === 'string') $set.note = note.slice(0, 500);
 
-    const order = await Order.findOneAndUpdate(
-        { _id: orderId, status: { $in: PAYABLE_STATUSES } },
-        { $set },
-        { new: true }
-    );
-    if (!order) return { ok: false };
+    let order;
+    let courseId;
+    let created;
+    await mongoose.connection.transaction(async () => {
+        // Mongo co the chay lai ca khoi nay khi hai giao dich dung nhau, nen moi
+        // bien phai dat lai tu dau. Chay LAN LUOT: mot giao dich khong nhan lenh song song.
+        created = false;
+        order = await Order.findOneAndUpdate(
+            { _id: orderId, status: { $in: PAYABLE_STATUSES } },
+            { $set },
+            { new: true }
+        );
+        if (!order) return;
 
-    // Mo MOI khoa trong don. Don gio hang ma chi doc don.course thi hoc vien
-    // tra tien ba khoa nhung chi duoc mo mot - xem utils/orderCourses.js.
-    const courseId = orderCourses(order);
-    let created = false;
-    // Khoa co phi: mo trong accessDays ngay (mac dinh 30) - utils/accessPeriod.js.
-    const daysById = new Map(
-        (await Course.find({ _id: { $in: courseId } }).select('accessDays').lean())
-            .map((k) => [String(k._id), k.accessDays || 30])
-    );
-    try {
+        // Mo MOI khoa trong don. Don gio hang ma chi doc don.course thi hoc vien
+        // tra tien ba khoa nhung chi duoc mo mot - xem utils/orderCourses.js.
+        courseId = orderCourses(order);
+        // Khoa co phi: mo trong accessDays ngay (mac dinh 30) - utils/accessPeriod.js.
+        const daysById = new Map(
+            (await Course.find({ _id: { $in: courseId } }).select('accessDays').lean())
+                .map((k) => [String(k._id), k.accessDays || 30])
+        );
         for (const id of courseId) {
             const outcome = await createEnrollment(id, order.student, { accessDays: daysById.get(String(id)) || 30 });
             if (outcome.created) created = true;
         }
-    } catch (err) {
-        await Order.updateOne(
-            { _id: order._id },
-            { $set: { status: 'pending', paidAt: null, confirmedBy: null } }
-        ).catch(() => {});
-        throw err;
-    }
+    });
+    if (!order) return { ok: false };
 
     // Don tung het han da bi tra luot ma giam gia - dem lai vi hoc vien da duoc giam.
     await restoreVoucherUsage(order);
@@ -210,24 +205,23 @@ const confirmOrder = async (req, res) => {
 const rejectOrder = async (req, res) => {
     try {
         const code = String(req.params.code || '').toUpperCase().trim();
-        const order = await Order.findOne({ code: code });
+        const $set = { status: 'cancelled', confirmedBy: req.user._id };
+        if (typeof req.body?.note === 'string') $set.note = req.body.note.slice(0, 500);
 
+        // Dieu kien nam trong lenh ghi: bao co ngan hang ve dung luc quan tri bam
+        // Tu choi thi don da tra tien khong duoc bi ghi de thanh da huy.
+        const order = await Order.findOneAndUpdate(
+            { code, status: { $ne: 'paid' } },
+            { $set },
+            { new: true }
+        );
         if (!order) {
-            return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
+            return (await Order.exists({ code }))
+                ? res.status(400).json({
+                    message: 'Đơn đã thanh toán thì không hủy ở đây được, phải xử lý hoàn tiền riêng'
+                })
+                : res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
         }
-
-        if (order.status === 'paid') {
-            return res.status(400).json({
-                message: 'Đơn đã thanh toán thì không hủy ở đây được, phải xử lý hoàn tiền riêng'
-            });
-        }
-
-        order.status = 'cancelled';
-        order.confirmedBy = req.user._id;
-        if (typeof req.body?.note === 'string') {
-            order.note = req.body.note.slice(0, 500);
-        }
-        await order.save();
 
         // Hoan luot ma giam gia nhu khi hoc vien tu huy (orderController.cancelOrder).
         // Truoc day quan tri tu choi thi luot mat luon, ma "moi nguoi mot lan"
@@ -249,28 +243,4 @@ const rejectOrder = async (req, res) => {
     }
 };
 
-// @desc    Xem chi tiet mot don
-// @route   GET /api/admin/orders/:code
-// @access  admin
-const getOrderAdmin = async (req, res) => {
-    try {
-        const code = String(req.params.code || '').toUpperCase().trim();
-        const order = await Order.findOne({ code: code })
-            .populate('course', 'title slug price thumbnail')
-            .populate('student', 'name email avatar')
-            .populate('confirmedBy', 'name');
-
-        if (!order) {
-            return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
-        }
-
-        await expireIfDue(order);
-
-        return res.status(200).json({ order: order });
-    } catch (error) {
-        console.error('getOrderAdmin:', error.message);
-        return res.status(500).json({ message: 'Không đọc được đơn hàng' });
-    }
-};
-
-module.exports = { getOrdersAdmin, getOrderAdmin, confirmOrder, rejectOrder, unlockOrder };
+module.exports = { getOrdersAdmin, confirmOrder, rejectOrder, unlockOrder };

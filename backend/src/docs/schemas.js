@@ -101,6 +101,7 @@ const LessonProgress = {
     lesson: { oneOf: [idMongo, { $ref: "#/components/schemas/BaiHoc" }] },
     status: { type: "string", enum: ["not-started", "in-progress", "completed"] },
     watchTime: { type: "integer", description: "So giay da xem", example: 340 },
+    videoWatched: { type: "boolean", description: "Da xem het video, dieu kien mo bai trac nghiem", example: true },
     completedAt: { type: "string", format: "date-time" },
   },
 };
@@ -148,7 +149,7 @@ const Order = {
     course: { oneOf: [idMongo, { $ref: "#/components/schemas/KhoaHoc" }] },
     student: idMongo,
     amount: { type: "number", example: 799000 },
-    status: { type: "string", enum: ["pending", "paid", "cancelled", "rejected"] },
+    status: { type: "string", enum: ["pending", "paid", "cancelled", "expired"] },
     createdAt: { type: "string", format: "date-time" },
   },
 };
@@ -269,17 +270,6 @@ const Post = {
   },
 };
 
-const Achievement = {
-  type: "object",
-  properties: {
-    _id: idMongo,
-    user: idMongo,
-    type: { type: "string", example: "first-course" },
-    title: { type: "string" },
-    earnedAt: { type: "string", format: "date-time" },
-  },
-};
-
 module.exports = {
   Loi: Error,
   NguoiDung: User,
@@ -301,5 +291,4 @@ module.exports = {
   CauHoiThuongGap: Faq,
   TaiLieu: Document,
   BaiViet: Post,
-  ThanhTich: Achievement,
 };

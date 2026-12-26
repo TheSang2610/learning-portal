@@ -65,19 +65,27 @@ const createEnrollment = async (courseId, studentId, { accessDays, lifetime } = 
         throw new Error('Không tìm thấy khóa học');
     }
 
-    const enrollment = await Enrollment.create({
-        course: courseId,
-        student: studentId,
-        status: 'active',
-        totalProgress: 0,
-        lessonProgress: (course.lessons || []).map((lessonId) => ({
-            lesson: lessonId,
-            status: 'not_started',
-            watchedDuration: 0
-        })),
-        lastAccessedAt: new Date(),
-        expiresAt: accessDays ? extendExpiry(null, accessDays) : null
-    });
+    let enrollment;
+    try {
+        enrollment = await Enrollment.create({
+            course: courseId,
+            student: studentId,
+            status: 'active',
+            totalProgress: 0,
+            lessonProgress: (course.lessons || []).map((lessonId) => ({
+                lesson: lessonId,
+                status: 'not_started',
+                watchedDuration: 0
+            })),
+            lastAccessedAt: new Date(),
+            expiresAt: accessDays ? extendExpiry(null, accessDays) : null
+        });
+    } catch (error) {
+        // Hai lan bam cung luc (hai tab): lan sau vap chi muc duy nhat, truoc day bao loi
+        // 500 du da vao khoa. Lam lai thi thay ban ghi lan truoc vua tao.
+        if (error.code !== 11000) throw error;
+        return createEnrollment(courseId, studentId, { accessDays, lifetime });
+    }
 
     await Course.findByIdAndUpdate(courseId, { $inc: { studentsCount: 1 } });
 
@@ -86,6 +94,16 @@ const createEnrollment = async (courseId, studentId, { accessDays, lifetime } = 
     await User.findByIdAndUpdate(studentId, { $addToSet: { enrolledCourses: courseId } });
 
     return { enrollment, created: true };
+};
+
+/**
+ * Dem lai so hoc vien cua khoa tu bang ghi danh. Dung o cho BOT nguoi (xoa tai
+ * khoan, chuyen ghi danh sang 'dropped'): truoc day hai cho do quen tru nen so
+ * hien tren trang khoa hoc lech dan.
+ */
+const recountStudents = async (courseId) => {
+    const studentsCount = await Enrollment.countDocuments({ course: courseId, status: { $ne: 'dropped' } });
+    await Course.updateOne({ _id: courseId }, { $set: { studentsCount } });
 };
 
 // Dem bai DA XONG ma van con nam trong khoa. Truoc day dem moi muc 'completed'
@@ -99,4 +117,4 @@ const countCompletedLessons = (lessonProgress, courseLessons) => {
     ).length;
 };
 
-module.exports = { createEnrollment, countCompletedLessons };
+module.exports = { createEnrollment, recountStudents, countCompletedLessons };

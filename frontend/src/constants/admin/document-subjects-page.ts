@@ -61,7 +61,7 @@ export const ADMIN_DOCUMENT_SUBJECTS = {
     uploadingLogo: "Đang tải logo...",
     noLogo: "Chưa có logo",
     logoHint:
-      "JPG, PNG, WEBP hoặc GIF, tối đa 5MB. Nên dùng ảnh nền trong suốt hoặc nền trắng.",
+      "JPG, PNG, WEBP hoặc GIF, tối đa 4MB. Nên dùng ảnh nền trong suốt hoặc nền trắng.",
     save: "Lưu",
     cancel: "Hủy",
     add: "Thêm trường",
@@ -107,7 +107,7 @@ export const ADMIN_DOCUMENT_SUBJECTS = {
     subjectPlaceFailed: "Không xếp được môn vào lĩnh vực.",
     universityAdded: (name: string) => `Đã thêm trường "${name}".`,
     logoNotImage: "File logo phải là ảnh.",
-    logoTooBig: "Logo tối đa 5MB.",
+    logoTooBig: "Logo tối đa 4MB.",
     logoUploadFailed: "Không tải được logo lên.",
     universityAddFailed: "Không thêm được trường.",
     universityUpdated: (name: string) => `Đã cập nhật "${name}".`,

@@ -7,8 +7,10 @@ import { getErrorMessage } from "@/src/services/apiHelper";
 import {
   AdminOrder,
   OrderStatus,
+  UnmatchedCredit,
   formatMoney,
   getAdminOrders,
+  getUnmatchedCredits,
   rejectOrder,
   confirmOrder,
 } from "@/src/services/order";
@@ -17,7 +19,7 @@ import {
 export function useAdminOrders() {
   const [items, setDs] = useState<AdminOrder[]>([]);
   const [pending, setPending] = useState(0);
-  const [reported, setReported] = useState(0);
+  const [unmatched, setUnmatched] = useState<UnmatchedCredit[]>([]);
   const [query, setFilter] = useState<OrderStatus | "">("pending");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -35,16 +37,17 @@ export function useAdminOrders() {
 
     void (async () => {
       try {
-        const outcome = await getAdminOrders({
-          status: query,
-          search: search,
-          limit: C.limit,
-        });
+        const [outcome, credits] = await Promise.all([
+          getAdminOrders({ status: query, search: search, limit: C.limit }),
+          // Hong rieng phan nay thi van hien bang don, nhung phai bao: im lang
+          // thi quan tri tuong khong co khoan nao treo.
+          getUnmatchedCredits().catch(() => null),
+        ]);
         if (leftPage) return;
         setDs(outcome.orders);
         setPending(outcome.pendingCount);
-        setReported(outcome.daBaoCount ?? 0);
-        setErr("");
+        setUnmatched(credits ?? []);
+        setErr(credits ? "" : C.messages.unmatchedFailed);
       } catch (e) {
         if (!leftPage) setErr(getErrorMessage(e, C.messages.loadFailed));
       } finally {
@@ -96,7 +99,7 @@ export function useAdminOrders() {
   return {
     ds: items,
     pending,
-    reported,
+    unmatched,
     query,
     setFilter,
     tim: search,

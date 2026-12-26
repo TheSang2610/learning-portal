@@ -16,6 +16,8 @@ export interface LessonProgress {
   lesson: string | Lesson | null;
   status: LessonStatus;
   watchedDuration: number;
+  /** Da xem het video. Ban ghi cu khong co truong nay. */
+  videoWatched?: boolean;
   completedAt?: string | null;
 }
 
@@ -24,9 +26,7 @@ export interface Enrollment {
   /** Han hoc khoa co phi; null = khong gioi han. */
   expiresAt?: string | null;
   course: string | Course;
-  // GET /enrollments/:courseId/students populate san (name email avatar);
-  // cac endpoint khac tra ve ObjectId dang chuoi.
-  student: string | { _id: string; name: string; email: string; avatar?: string };
+  student: string;
   lessonProgress: LessonProgress[];
   totalProgress: number;
   status: EnrollmentStatus;

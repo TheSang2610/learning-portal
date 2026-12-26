@@ -50,12 +50,14 @@ const scoreDocument = (course, boi = {}) => {
     const countCoLearners = boi.countCoLearners instanceof Map ? boi.countCoLearners : new Map();
 
     const courseId = String(course._id);
-    const categoryId = course.category ? String(course.category._id || course.category) : '';
 
     let score = 0;
     let wallet = '';
 
-    const sameCategory = !!categoryId && learningCategories.has(categoryId);
+    // `category` la MOT DANH SACH: mot khoa thuoc nhieu danh muc. Doc nhu gia tri
+    // don thi khong bao gio khop, va tin hieu manh nhat o tren thanh 0 diem.
+    const sameCategory = [].concat(course.category ?? [])
+        .some((c) => learningCategories.has(String(c?._id || c)));
     if (sameCategory) {
         score += SAME_CATEGORY_SCORE;
         wallet = 'Cùng lĩnh vực với khóa bạn đang học';

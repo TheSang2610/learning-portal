@@ -8,6 +8,7 @@ import styles from "../Payment.module.scss";
 
 interface PaymentClosedProps {
   don: Order;
+  loi: string;
   recreating: boolean;
   onNewCode: () => void;
 }
@@ -15,6 +16,7 @@ interface PaymentClosedProps {
 /** Don da huy hoac het han: cho lay ma moi ngay tai cho. */
 export default function PaymentClosed({
   don: order,
+  loi: err,
   recreating,
   onNewCode,
 }: PaymentClosedProps) {
@@ -47,6 +49,11 @@ export default function PaymentClosed({
           {multipleCourses ? T.backToCart : T.backToCourse}
         </Link>
       </div>
+      {err && (
+        <p className={styles.text12} role="alert">
+          {err}
+        </p>
+      )}
     </div>
   );
 }

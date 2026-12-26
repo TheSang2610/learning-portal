@@ -6,6 +6,7 @@ const morgan = require('morgan');
 const cookieParser = require('cookie-parser');
 const { chongCsrf } = require('./src/middlewares/csrf');
 const { createGlobalLimiter } = require('./src/middlewares/globalRateLimit');
+const { MAX_UPLOAD_MB } = require('./src/utils/uploadCloud');
 const connectDB = require('./src/config/db');
 
 
@@ -233,24 +234,11 @@ app.use('/api/luyen-tap', require('./src/routes/practiceRoutes'));
 app.use('/api/da-luu', require('./src/routes/savedRoutes'));
 app.use('/api/settings', require('./src/routes/settingsRoutes'));
 
-// Tai lieu API. Dat SAU cac route that de khong bao gio che mat chung, va
-// TRUOC middleware 404.
+// Dac ta API. Trang xem la /api-docs.html ben giao dien, doc tu duong nay.
 //
-//   /api/docs       giao dien Swagger UI, bam thu duoc tung endpoint
-//   /api/docs.json  ban dac ta tho, nap thang vao Postman hay bo sinh client
-const swaggerUi = require('swagger-ui-express');
-const apiSpec = require('./src/docs/openapi');
-
-app.get('/api/docs.json', (req, res) => res.json(apiSpec));
-app.use(
-  '/api/docs',
-  swaggerUi.serve,
-  swaggerUi.setup(apiSpec, {
-    customSiteTitle: 'Learning Portal API',
-    // Gui kem cookie phien khi bam Try it out, neu khong moi loi thu deu 401.
-    swaggerOptions: { withCredentials: true, persistAuthorization: true },
-  }),
-);
+// Khong dung trang Swagger ngay tai day: header Content-Security-Policy o tren
+// chan het script va CSS, mo ra chi thay trang trang.
+app.get('/api/docs.json', (req, res) => res.json(require('./src/docs/openapi')));
 
 // Middleware xử lý lỗi 404 (Khi không tìm thấy route)
 app.use((req, res, next) => {
@@ -261,6 +249,11 @@ app.use((req, res, next) => {
 
 // Middleware xử lý lỗi tập trung
 app.use((err, req, res, next) => {
+  // Loi "file qua nang" cua multer khong mang ma trang thai nen tung thanh 500.
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({ message: `File quá nặng, tối đa ${MAX_UPLOAD_MB}MB` });
+  }
+
   // Uu tien ma trang thai ma chinh loi mang theo.
   //
   // Cac loi cua Express deu gan san .status: body qua co -> 413, JSON hong ->

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BarChart2, FileQuestion, Video } from "lucide-react";
 
 import { INSTRUCTOR_LESSONS as C } from "@/src/constants/instructor/lessons-page";
+import { formatDuration } from "@/src/lib/time";
 import type { Quiz } from "@/src/services/quizService";
 import type { LessonRow } from "@/src/types/lesson";
 
@@ -36,9 +37,7 @@ export default function LessonRowItem({
       </td>
 
       <td className={styles.cell2}>
-        {lesson.duration
-          ? `${Math.round(Number(lesson.duration) / 60)} ${C.row.minutes}`
-          : C.row.noDuration}
+        {formatDuration(lesson.duration) || C.row.noDuration}
       </td>
 
       <td className={styles.cell3}>

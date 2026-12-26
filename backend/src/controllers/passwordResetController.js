@@ -258,16 +258,20 @@ const verifyCode = async (req, res) => {
         // khoa lai day count len, chang de lam gi.
         if (await stillLocked([failKey(course)], now)) return await wrongReply();
 
-        const correct = await codeMatches(code, user?.resetOtpHash);
+        // Dem luot thu TRUOC khi so ma, qua tran thi khong so nua. So truoc dem
+        // sau thi ban hang nghin ma song song la ca loat deu duoc so - xem
+        // claimAttempt trong utils/rateLimitStore.js.
+        //
+        // Dem tren EMAIL chu khong phai IP: ke do co proxy thi doi IP sau moi
+        // lan thu la thoat duoc bo dem theo IP, trong khi van do dung mot nan
+        // nhan. Cung bai hoc voi khoa `dangnhap:email:` trong
+        // middlewares/loginRateLimit.js.
+        const rec = await increment(failKey(course), LOCK_MS, now);
+        const correct =
+            rec.count <= MAX_WRONG_ATTEMPTS && (await codeMatches(code, user?.resetOtpHash));
         const notExpired = user?.resetOtpExp instanceof Date && user.resetOtpExp.getTime() > now;
 
         if (!user || !correct || !notExpired) {
-            // Dem lan sai. Dem tren EMAIL chu khong phai IP: ke do co proxy
-            // thi doi IP sau moi lan thu la thoat duoc bo dem theo IP, trong
-            // khi van do dung mot nan nhan. Cung bai hoc voi khoa
-            // `dangnhap:email:` trong middlewares/loginRateLimit.js.
-            const rec = await increment(failKey(course), LOCK_MS, now);
-
             if (rec.count >= MAX_WRONG_ATTEMPTS) {
                 await lockAccount(failKey(course), now + LOCK_MS);
 

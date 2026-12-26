@@ -12,7 +12,6 @@ const { setCache } = require('../middlewares/cacheControl');
 const { 
     getProviders, 
     createProvider, 
-    getProviderBySlug,
     updateProvider,
     deleteProvider
 } = require("../controllers/providerController");
@@ -27,7 +26,5 @@ router.route("/")
 router.route("/:id")
     .put(protect, admin, uploadCloud.single("logo"), updateProvider) // 🎯 Cho phép cập nhật/đổi logo mới
     .delete(protect, admin, deleteProvider);
-
-router.get("/slug/:slug", getProviderBySlug);
 
 module.exports = router;

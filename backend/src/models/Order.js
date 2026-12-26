@@ -90,6 +90,15 @@ const orderSchema = new mongoose.Schema({
         min: 0
     },
 
+    // Don gio hang: khoa duoc ma giam gia ap vao (ma chi an vao mot khoa). Rong
+    // khi mua le hoac khong dung ma. Can de biet hoc vien gui lai cung mot ma
+    // hay da doi sang khoa khac, va de lay ma moi cho don het han ma khong mat ma.
+    discountedCourse: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Course',
+        default: null
+    },
+
     status: {
         type: String,
         enum: ['pending', 'paid', 'cancelled', 'expired'],
@@ -114,21 +123,6 @@ const orderSchema = new mongoose.Schema({
         type: String,
         default: '',
         maxlength: 500
-    },
-
-    /**
-     * Luc hoc vien bam "Toi da chuyen khoan". Rong = chua bam.
-     *
-     * Khong phai bang chung da tra tien - chi la loi khai. Nhung no la thu
-     * quyet dinh THU TU quan tri xu ly: don co moc nay la don co nguoi dang
-     * ngoi cho, phai mo sao ke doi chieu ngay; don khong co thi cu de do.
-     *
-     * Truoc day khong co truong nay nen quan tri phai tu mo trang xem co don
-     * moi khong - tuc la hoac ngoi canh man hinh ca ngay, hoac de nguoi ta cho.
-     */
-    daBaoChuyenKhoanLuc: {
-        type: Date,
-        default: null
     }
 }, { timestamps: true });
 

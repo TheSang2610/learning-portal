@@ -23,6 +23,14 @@
 .header {
   font-size: 20px;
 
+  // Dien thoai: cum nut ben phai rong ~190-205px, khong du cho cho logo mot dong.
+  // Cho logo xuong hai dong khi thieu cho, neu khong no de len nut gio hang.
+  @media (max-width: 39.99rem) {
+    flex-shrink: 1;
+    line-height: 1.1;
+    white-space: normal;
+  }
+
   @media (min-width: 40rem) {
     font-size: 26px;
   }

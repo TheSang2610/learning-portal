@@ -5,16 +5,9 @@ const Enrollment = require('../models/Enrollment');
 const QuizAttempt = require('../models/QuizAttempt');
 const Review = require('../models/Review');
 const Achievement = require('../models/Achievement');
-
-// Quy ve chuoi YYYY-MM-DD theo GIO DIA PHUONG cua server.
-// Khong dung toISOString() vi no doi sang UTC - hoc luc 7h toi gio VN
-// se bi day sang ngay hom truoc tren bieu do.
-const dayKey = (d) => {
-    const x = new Date(d);
-    const m = String(x.getMonth() + 1).padStart(2, '0');
-    const day = String(x.getDate()).padStart(2, '0');
-    return `${x.getFullYear()}-${m}-${day}`;
-};
+// Ngay theo gio VIET NAM, khong theo dong ho may chu: Vercel chay gio UTC nen hoc
+// luc 6 gio sang bi ghi vao ngay hom truoc, va chuoi ngay hoc dut oan.
+const { vnDateKey: dayKey } = require('../utils/dailySeries');
 
 // @desc    Thong tin day du cua user dang dang nhap
 // @route   GET /api/users/profile
@@ -78,10 +71,9 @@ const getMyActivity = async (req, res) => {
     try {
         const studentId = new mongoose.Types.ObjectId(req.user._id);
 
-        // Moc bat dau: dung 12 thang truoc, tinh tu dau ngay
-        const from = new Date();
-        from.setFullYear(from.getFullYear() - 1);
-        from.setHours(0, 0, 0, 0);
+        // Moc bat dau: dung 12 thang truoc, tinh tu dau ngay (gio VN)
+        const from = new Date(`${dayKey(new Date())}T00:00:00+07:00`);
+        from.setUTCFullYear(from.getUTCFullYear() - 1);
 
         // He thong chua co bang nhat ky hoat dong rieng, nen gom tu cac
         // dau vet co san. Bon truy van doc lap -> chay song song.

@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { PAYMENT as P } from "@/src/constants/portal/payment-page";
 import { useCartStore } from "@/src/hooks/cart";
 import { coursesInOrder } from "@/src/lib/order";
-import { getErrorMessage } from "@/src/services/apiHelper";
+import { clearApiCache, getErrorMessage } from "@/src/services/apiHelper";
 import {
   cancelOrder,
   getOrderByCode,
@@ -15,7 +15,7 @@ import {
   type Order,
 } from "@/src/services/order";
 
-/** Doc don theo ?code=, dem nguoc, hoi lai trang thai, bao da chuyen / huy / tao ma moi. */
+/** Doc don theo ?code=, dem nguoc, hoi lai trang thai, huy / tao ma moi. */
 export function usePayment() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -73,6 +73,8 @@ export function usePayment() {
   const { bo: removeFromCart } = useCartStore();
   useEffect(() => {
     if (currentOrder?.status !== "paid") return;
+    // "Khoa hoc cua toi" da mo trong luc cho tien thi bo dem con giu danh sach cu.
+    clearApiCache();
     coursesInOrder(currentOrder).forEach((k) => removeFromCart(k._id));
   }, [currentOrder, removeFromCart]);
 
@@ -100,14 +102,23 @@ export function usePayment() {
     try {
       // Don gio hang thi tao lai don gio hang voi dung bo khoa do - goi
       // createOrder(don.course) o day la ma moi chi con tinh tien khoa dau.
+      //
+      // Gui kem ma giam gia cua don cu, quen la don moi tinh du gia ma khong bao gi.
       const items = coursesInOrder(currentOrder);
+      const { maGiamGia, courseIdGiam } = currentOrder;
       const { order } =
         items.length > 1
-          ? await createCartOrder(items.map((k) => k._id))
-          : await createOrder(currentOrder.course._id);
+          ? await createCartOrder(
+              items.map((k) => k._id),
+              maGiamGia && courseIdGiam ? { maGiamGia, courseIdGiam } : undefined,
+            )
+          : await createOrder(currentOrder.course._id, maGiamGia ?? undefined);
       router.push(P.paymentHref(order.code));
     } catch (e) {
       setErr(getErrorMessage(e, P.messages.newCodeFailed));
+    } finally {
+      // Ca khi thanh cong: don moi mo NGAY trong trang nay, quen tra lai thi luc
+      // don moi het han nut lay ma dung yen o "Đang tạo mã mới…".
       setRecreating(false);
     }
   };

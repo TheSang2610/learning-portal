@@ -8,6 +8,7 @@ import {
   LESSON_CREATE_ROLE,
   type LessonCreateRole,
 } from "@/src/constants/shared/lesson-create-page";
+import { clockFormat } from "@/src/lib/time";
 import { getErrorMessage } from "@/src/services/apiHelper";
 import { getCourseById } from "@/src/services/course";
 import { addLesson, uploadPrivateVideo } from "@/src/services/lesson.api";
@@ -78,11 +79,9 @@ export function useLessonCreate(role: LessonCreateRole) {
       dataToSend.append("content", formData.description.trim());
       dataToSend.append("order", String(formData.order));
 
-      // O nhap tinh bang PHUT cho de doc, nhung trang danh sach bai hoc chia
-      // cho 60 roi ghi "x phut" - tuc la kho dang luu bang GIAY. Doi ngay tai
-      // day de hai noi khong lech don vi.
+      // O nhap tinh bang PHUT, kho luu dang chuoi "12:30" (model Lesson).
       if (formData.duration > 0) {
-        dataToSend.append("duration", String(Math.round(formData.duration * 60)));
+        dataToSend.append("duration", clockFormat(Math.round(formData.duration * 60)));
       }
 
       // Co tep thi uu tien tep: trinh duyet tai THANG len kho kin Cloudinary

@@ -22,8 +22,14 @@ import type { Lesson } from "@/src/services/lesson.api";
 import { getCourseQuizzes, type Quiz } from "@/src/services/quizService";
 import { getEmbedUrl } from "@/src/services/videoEmbed";
 
+import { isSeek } from "./seekGuard";
 import { useLessonVideo } from "./useLessonVideo";
-import { useYouTubePlayer, videoControl, type PlayerControl } from "./useYouTubePlayer";
+import {
+  isYouTubeEmbed,
+  useYouTubePlayer,
+  videoControl,
+  type PlayerControl,
+} from "./useYouTubePlayer";
 
 // Xep danh sach quiz tho thanh bang tra theo id bai hoc. Quiz khong gan bai
 // nao (lesson rong) la bai kiem tra cuoi khoa - khong thuoc bai nao nen bo
@@ -54,8 +60,21 @@ export function useCourseLearn() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   // Trinh phat dang chay (the <video> hoac YouTube), null khi chua san sang.
   const playerRef = useRef<PlayerControl | null>(null);
-  // Giay xa nhat da xem THAT cua bai dang mo - moc de chan tua toi.
+  // Giay xa nhat da xem THAT cua bai dang mo - de tinh % va tinh xong bai.
   const maxWatched = useRef(0);
+  // Vi tri o nhip hoi truoc - moc de nhan ra cu tua.
+  const lastTime = useRef(0);
+  // Truoc moc nay thi dang cho chinh lenh tua cua trang chay xong.
+  const settleUntil = useRef(0);
+  // Bai da xem trong lan mo trang nay: enrollment chi nap mot lan, khong nho
+  // rieng thi doi bai roi quay lai la mat cho dang xem.
+  const watchedByLesson = useRef<Record<string, number>>({});
+  const [watched, setWatched] = useState({
+    lessonId: "",
+    seconds: 0,
+    total: 0,
+    playing: false,
+  });
   const [seekNotice, setSeekNotice] = useState("");
 
   const [course, setCourse] = useState<Course | null>(null);
@@ -73,19 +92,26 @@ export function useCourseLearn() {
   const [quizByLesson, setQuizByLesson] = useState<Record<string, Quiz>>({});
   const [isDoingQuiz, setIsDoingQuiz] = useState<boolean>(false);
   const [showCertificate, setShowCertificate] = useState<boolean>(false);
-  const { videoError, setVideoError } = useLessonVideo(activeLesson?.videoUrl, videoRef);
+  // Khung phat chi ton tai khi da tai xong va khong lam quiz; doi mot trong ba
+  // thu la trinh phat cu da bi go, phai cho cai moi bao san sang.
+  const playerKey = !loading && !isDoingQuiz ? activeLesson?._id : undefined;
+  const { videoError, setVideoError } = useLessonVideo(
+    activeLesson?.videoUrl,
+    videoRef,
+    playerKey,
+  );
 
   const currentQuiz = activeLesson ? (quizByLesson[activeLesson._id] ?? null) : null;
 
   // Khac null nghia la bai nay dung video cua YouTube/Vimeo: phai nhung bang
   // iframe, the <video> khong doc duoc trang xem cua ho.
-  const embedVideo = activeLesson?.videoUrl ? getEmbedUrl(activeLesson.videoUrl) : null;
+  const baseEmbed = activeLesson?.videoUrl ? getEmbedUrl(activeLesson.videoUrl) : null;
+
+  const progressOf = (lessonId: string) =>
+    getProgress(enrollment).find((lp) => getLessonId(lp.lesson) === lessonId);
 
   function checkLessonCompleted(lessonId: string) {
-    const found = getProgress(enrollment).find(
-      (lp) => getLessonId(lp.lesson) === lessonId,
-    );
-    return found?.status === "completed";
+    return progressOf(lessonId)?.status === "completed";
   }
 
   // Khach vang lai mo thang /learn: hien hop dang nhap ngay.
@@ -201,14 +227,20 @@ export function useCourseLearn() {
     initLearnPage();
   }, [courseSlug]);
 
-  const savedPosition = (lessonId: string) =>
-    getProgress(enrollment).find((lp) => getLessonId(lp.lesson) === lessonId)
-      ?.watchedDuration || 0;
-
-  const lessonDone = activeLesson ? checkLessonCompleted(activeLesson._id) : false;
-  // Khung phat chi ton tai khi da tai xong va khong lam quiz; doi mot trong ba
-  // thu la trinh phat cu da bi go, phai cho cai moi bao san sang.
-  const playerKey = !loading && !isDoingQuiz ? activeLesson?._id : undefined;
+  const current = watched.lessonId === activeLesson?._id ? watched : null;
+  // Xem het video la duoc tua, KHONG doi bai "completed": bai co kiem tra chi
+  // completed khi da dat, ma nguoi vua truot chinh la nguoi can xem lai.
+  // Doc co cua MAY CHU, cung co no dung de mo bai kiem tra, chu khong tu doan tu so
+  // giay da xem: hai ben lech nhau thi nut mo ma bam vao bi tu choi.
+  const activeProgress = activeLesson ? progressOf(activeLesson._id) : undefined;
+  const canSeek =
+    activeProgress?.status === "completed" || activeProgress?.videoWatched === true;
+  // Chua xem het: controls=0 bo han thanh tua cua YouTube. Xem het thi tra lai
+  // trinh phat day du de xem lai tu do.
+  const embedVideo =
+    baseEmbed && isYouTubeEmbed(baseEmbed) && !canSeek
+      ? `${baseEmbed}&controls=0`
+      : baseEmbed;
 
   useEffect(() => {
     playerRef.current = null;
@@ -220,50 +252,114 @@ export function useCourseLearn() {
     return () => clearTimeout(t);
   }, [seekNotice]);
 
-  // Chan tua + ghi vi tri. Hoi trinh phat moi nua giay thay vi nghe su kien
+  // Tua bang lenh cua trang (hoc tiep, keo lai, bam moc ghi chu).
+  const seekTo = (p: PlayerControl, t: number) => {
+    lastTime.current = t;
+    settleUntil.current = Date.now() + LEARN.guard.settleMs;
+    p.seek(t);
+  };
+
+  const trackWatched = (lessonId: string, p: PlayerControl) => {
+    watchedByLesson.current[lessonId] = maxWatched.current;
+    const next = {
+      lessonId,
+      seconds: Math.floor(maxWatched.current),
+      total: Math.floor(p.duration()),
+      playing: p.playing(),
+    };
+    // Giu nguyen doi tuong cu khi khong co gi doi de khoi ve lai moi nua giay.
+    setWatched((old) => {
+      const same = old.lessonId === next.lessonId;
+      // YouTube bao do dai 0 sau khi dat cho bat dau: giu so da biet.
+      const total = next.total || (same ? old.total : 0);
+      return same &&
+        old.seconds === next.seconds &&
+        old.total === total &&
+        old.playing === next.playing
+        ? old
+        : { ...next, total };
+    });
+  };
+
+  // Chan tua CA HAI chieu + ghi vi tri. Hoi trinh phat moi nua giay thay vi nghe su kien
   // "seeking": YouTube trong iframe khong phat su kien tua, nen mot vong hoi
   // dung chung cho ca hai loai.
   useEffect(() => {
     if (!playerKey || !course?._id) return;
     const courseId = course._id;
     let lastSave = Date.now();
+    let lastPoll = Date.now();
 
     const id = setInterval(() => {
       const p = playerRef.current;
       if (!p) return;
       const t = p.time();
-      // Bai da xong thi cho xem lai tu do, tua thoai mai.
-      if (!lessonDone) {
-        if (t > maxWatched.current + LEARN.guard.slackSec) {
-          p.seek(maxWatched.current);
-          setSeekNotice(LEARN.guard.seekBlocked);
+      const now = Date.now();
+      // Tab chay nen bi trinh duyet gian nhip hoi, nen so voi thoi gian THAT da
+      // troi qua chu khong coi moi nhip la nua giay.
+      const elapsed = (now - lastPoll) / 1000;
+      lastPoll = now;
+      // Chua bam phat thi YouTube bao vi tri 0 du da dat cho bat dau: chua co gi
+      // de so, va lenh dat cho chi xong khi video that su chay.
+      if (!p.started()) {
+        settleUntil.current = now + LEARN.guard.settleMs;
+        trackWatched(playerKey, p);
+        return;
+      }
+      // Da xem het thi cho xem lai tu do, tua thoai mai.
+      if (!canSeek) {
+        if (isSeek(t, lastTime.current, elapsed, LEARN.guard.slackSec)) {
+          if (now < settleUntil.current) return;
+          // Lenh tua cua chinh trang chua xong (mang cham) thi dung trach nguoi hoc.
+          const ownSeek = settleUntil.current > 0;
+          seekTo(p, lastTime.current);
+          if (!ownSeek) setSeekNotice(LEARN.guard.seekBlocked);
           return;
         }
+        settleUntil.current = 0;
         if (p.rate() > 1) {
           p.setRate(1);
           setSeekNotice(LEARN.guard.rateBlocked);
         }
       }
+      lastTime.current = t;
       maxWatched.current = Math.max(maxWatched.current, t);
+      trackWatched(playerKey, p);
 
-      if (p.playing() && Date.now() - lastSave >= LEARN.watchTimeMs) {
-        lastSave = Date.now();
-        updateWatchTime(courseId, playerKey, Math.floor(t)).catch((err) =>
-          console.error("Lỗi lưu watch time cập nhật ngầm:", err),
+      if (!canSeek && p.playing() && now - lastSave >= LEARN.watchTimeMs) {
+        lastSave = now;
+        // Ghi cho xa nhat, khong ghi vi tri hien tai: bam moc ghi chu de xem lai
+        // doan dau thi % da xem khong duoc tut.
+        updateWatchTime(courseId, playerKey, Math.floor(maxWatched.current)).catch(
+          (err) => console.error("Lỗi lưu watch time cập nhật ngầm:", err),
         );
       }
     }, LEARN.guard.pollMs);
 
     return () => clearInterval(id);
-  }, [playerKey, course?._id, lessonDone]);
+  }, [playerKey, course?._id, canSeek]);
 
   // Trinh phat san sang: tua ve cho dang xem do va dat moc chan tua.
   const attachPlayer = (p: PlayerControl) => {
     if (!activeLesson) return;
-    const pos = savedPosition(activeLesson._id);
+    const id = activeLesson._id;
+    const saved = Math.max(
+      progressOf(id)?.watchedDuration || 0,
+      watchedByLesson.current[id] || 0,
+    );
+    const total = p.duration();
+    // Da xem het thi luon mo tu dau: vi tri luu nam o cuoi video hoac o cho vua tua
+    // thu. Vi tri dai hon HAN ca video la du lieu cu sai (video da bi thay); hon vai
+    // giay thi chi la sai so lam tron, nguoi do da xem toi cuoi.
+    const pos =
+      canSeek || (total > 0 && saved > total + LEARN.guard.endSlackSec) ? 0 : saved;
     maxWatched.current = pos;
-    if (pos) p.seek(pos);
+    lastTime.current = pos;
+    settleUntil.current = pos ? Date.now() + LEARN.guard.settleMs : 0;
     playerRef.current = p;
+    // Truoc cue(): sau do YouTube tam bao do dai la 0.
+    trackWatched(id, p);
+    if (pos) p.cue(pos);
   };
 
   const handleSelectLesson = (lesson: Lesson) => {
@@ -304,7 +400,7 @@ export function useCourseLearn() {
     const p = playerRef.current;
     // "Het video" do tua thang xuong cuoi thi khong tinh: vong chan tua hoi
     // moi nua giay, the <video> co the bao ended truoc khi no kip keo lai.
-    if (p && !lessonDone && maxWatched.current < p.duration() - LEARN.guard.slackSec - 1)
+    if (p && !canSeek && maxWatched.current < p.duration() - LEARN.guard.endSlackSec)
       return;
     try {
       const duration = p ? Math.floor(p.duration()) : 0;
@@ -333,6 +429,8 @@ export function useCourseLearn() {
       }
     } catch (error) {
       console.error("Lỗi khi gửi kết quả hoàn thành bài học:", error);
+      // Khong bao thi nguoi hoc xem het roi ma nut kiem tra van khoa, khong ro vi sao.
+      alert(LEARN.messages.videoNotSaved);
     }
   };
 
@@ -366,7 +464,8 @@ export function useCourseLearn() {
 
   const jumpTo = (seconds: number) => {
     if (!playerRef.current) return;
-    playerRef.current.seek(seconds);
+    // Chua xem het: moc ghi chu chi dua ve doan da xem, khong nhay qua.
+    seekTo(playerRef.current, canSeek ? seconds : Math.min(seconds, maxWatched.current));
     // Cuon video vao tam nhin: ghi chu nam duoi man hinh nen bam
     // xong ma khong cuon thi nguoi dung khong thay gi xay ra.
     (videoRef.current ?? iframeRef.current)?.scrollIntoView({
@@ -374,6 +473,27 @@ export function useCourseLearn() {
       block: "center",
     });
   };
+
+  const togglePlay = () => playerRef.current?.toggle();
+
+  // Vimeo khong doc duoc vi tri nen khong co thanh tien do.
+  const watchProgress =
+    activeLesson?.videoUrl && (!embedVideo || isYouTubeEmbed(embedVideo))
+      ? {
+          percent: canSeek
+            ? 100
+            : current?.total
+              ? Math.min(100, Math.floor((current.seconds / current.total) * 100))
+              : 0,
+          seconds: canSeek ? (current?.total ?? 0) : (current?.seconds ?? 0),
+          total: current?.total ?? 0,
+          playing: current?.playing ?? false,
+        }
+      : null;
+
+  // Cung luat voi may chu (videoNotFinished trong quizController): da ghi danh thi
+  // phai xem het video. Khong co watchProgress la video khong do duoc -> khong khoa.
+  const quizLocked = registered(enrollment) && watchProgress !== null && !canSeek;
 
   useYouTubePlayer(iframeRef, embedVideo, playerKey, attachPlayer, handleVideoEnded);
 
@@ -384,12 +504,16 @@ export function useCourseLearn() {
     videoRef,
     iframeRef,
     seekNotice,
+    canSeek,
+    watchProgress,
+    togglePlay,
     course,
     enrollment,
     progress,
     activeLesson,
     loading,
     currentQuiz,
+    quizLocked,
     isDoingQuiz,
     setIsDoingQuiz,
     showCertificate,

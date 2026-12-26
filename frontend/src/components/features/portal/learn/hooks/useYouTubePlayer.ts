@@ -8,9 +8,14 @@ export interface PlayerControl {
   time: () => number;
   duration: () => number;
   seek: (t: number) => void;
+  /** Dat san cho bat dau ma KHONG phat. */
+  cue: (t: number) => void;
+  /** Nguoi hoc da bam phat lan nao chua. */
+  started: () => boolean;
   rate: () => number;
   setRate: (r: number) => void;
   playing: () => boolean;
+  toggle: () => void;
 }
 
 export const videoControl = (v: HTMLVideoElement): PlayerControl => ({
@@ -19,11 +24,17 @@ export const videoControl = (v: HTMLVideoElement): PlayerControl => ({
   seek: (t) => {
     v.currentTime = t;
   },
+  cue: (t) => {
+    v.currentTime = t;
+  },
+  // the <video> bao dung vi tri ngay ca khi chua phat.
+  started: () => true,
   rate: () => v.playbackRate,
   setRate: (r) => {
     v.playbackRate = r;
   },
   playing: () => !v.paused,
+  toggle: () => void (v.paused ? v.play() : v.pause()),
 });
 
 // Chi khai bao phan API YouTube ma trang nay dung toi.
@@ -34,6 +45,9 @@ interface YTPlayer {
   getPlaybackRate: () => number;
   setPlaybackRate: (r: number) => void;
   getPlayerState: () => number;
+  cueVideoById: (opts: { videoId: string; startSeconds: number }) => void;
+  playVideo: () => void;
+  pauseVideo: () => void;
 }
 interface YTNamespace {
   Player: new (
@@ -45,6 +59,8 @@ type YTWindow = Window & { YT?: YTNamespace; onYouTubeIframeAPIReady?: () => voi
 
 const YT_PLAYING = 1;
 const YT_ENDED = 0;
+const YT_UNSTARTED = -1;
+const YT_CUED = 5;
 
 let apiPromise: Promise<YTNamespace> | null = null;
 // Nap iframe_api dung MOT lan cho ca trang; doi bai chi tao Player moi.
@@ -104,9 +120,18 @@ export function useYouTubePlayer(
               time: () => p.getCurrentTime() || 0,
               duration: () => p.getDuration() || 0,
               seek: (t) => p.seekTo(t, true),
+              // seekTo tren video chua phat se lam no TU CHAY, cue thi khong.
+              cue: (t) =>
+                p.cueVideoById({
+                  videoId: new URL(embedVideo as string).pathname.split("/").pop() ?? "",
+                  startSeconds: t,
+                }),
+              started: () => ![YT_UNSTARTED, YT_CUED].includes(p.getPlayerState()),
               rate: () => p.getPlaybackRate(),
               setRate: (r) => p.setPlaybackRate(r),
               playing: () => p.getPlayerState() === YT_PLAYING,
+              toggle: () =>
+                p.getPlayerState() === YT_PLAYING ? p.pauseVideo() : p.playVideo(),
             });
           },
           onStateChange: (e) => {

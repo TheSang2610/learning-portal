@@ -9,7 +9,7 @@ import { getNotes, editNote, addNote, deleteNote, type Note } from "@/src/servic
 const MAX_LENGTH = 5000;
 
 /** Giay -> "12:07" hoac "1:02:07". Khong bao gio hien "NaN:NaN". */
-const formatTimestamp = (seconds: number): string => {
+export const formatTimestamp = (seconds: number): string => {
   const g = Math.max(0, Math.floor(seconds));
   const hour = Math.floor(g / 3600);
   const minutes = Math.floor((g % 3600) / 60);

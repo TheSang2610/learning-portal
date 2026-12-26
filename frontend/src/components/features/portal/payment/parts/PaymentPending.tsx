@@ -21,7 +21,7 @@ export default function PaymentPending({
   return (
     <div className={styles.container4}>
       {/* Đồng hồ giữ đơn */}
-      <HoldClock conLai={s.conLai} reported={Boolean(order.daBaoChuyenKhoanLuc)} />
+      <HoldClock conLai={s.conLai} />
 
       <h1 className={styles.title2}>{T.title}</h1>
       <p className={styles.text2}>
@@ -55,8 +55,7 @@ export default function PaymentPending({
 
       {/* Truoc 22/10/2026 cho nay la nut "Tôi đã chuyển khoản" gui mail cho quan
           tri doi chieu tay. Gio Casso bao tien ve va may chu tu xac nhan, con
-          trang nay tu hoi lai trang thai moi P.pollMs - hoc vien khong can lam gi.
-          Don cu da bao chuyen khoan van giu dau vet o HoldClock (reported). */}
+          trang nay tu hoi lai trang thai moi P.pollMs - hoc vien khong can lam gi. */}
       <div className={styles.card3} role="status">
         <p className={styles.autoTitle}>
           <span className={styles.autoDot} aria-hidden />

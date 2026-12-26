@@ -6,10 +6,9 @@ const {
     countUnread,
     markAsRead,
     markAllAsRead,
-    sendSystemNotification,
 } = require('../controllers/notificationController');
 
-const { protect, admin } = require('../middlewares/authMiddleware');
+const { protect } = require('../middlewares/authMiddleware');
 
 // KHONG co duong nao mo cho khach o day. Thong bao luon la cua mot nguoi cu
 // the, va moi ham trong controller deu loc theo req.user._id - bo `protect` o
@@ -18,13 +17,6 @@ const { protect, admin } = require('../middlewares/authMiddleware');
 // @route   GET /api/thong-bao
 // @desc    Danh sach thong bao cua chinh minh, moi nhat truoc
 router.get('/', protect, getNotifications);
-
-// @route   POST /api/thong-bao/quan-tri/gui
-// @desc    Gui thong bao he thong cho nhieu nguoi
-//
-// Dat TRUOC '/:id/doc' cho chac, du POST va PUT khong dung nhau: them mot dong
-// PUT '/quan-tri/...' sau nay ma quen thu tu la mot loi kho tim.
-router.post('/quan-tri/gui', protect, admin, sendSystemNotification);
 
 // @route   GET /api/thong-bao/chua-doc
 // @desc    Dem so chua doc cho cham do tren chuong

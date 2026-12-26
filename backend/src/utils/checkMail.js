@@ -1,7 +1,7 @@
 require('dotenv').config();
 
 const { daCauHinh: isConfigured, sendMail, MAIL_ADMIN } = require('../config/mail');
-const { composeTransferReportMail } = require('./orderMail');
+const { composeOrderConfirmedMail } = require('./orderMail');
 
 /**
  * Gui thu mot mail de kiem cau hinh Gmail.
@@ -36,17 +36,14 @@ const chay = async () => {
 
     // Dung dung mau mail that de thu: neu mau co loi cu phap HTML hay thieu
     // truong thi lo ra ngay o day, chu khong doi toi luc co don hang that.
-    const mau = composeTransferReportMail({
+    const mau = composeOrderConfirmedMail({
         orderCode: 'THU0000',
         soTien: 799000,
         studentName: 'Mail thu tu he thong',
         studentEmail: 'khong-phai-don-that@example.com',
         tenKhoa: 'Đây chỉ là mail thử, không có đơn hàng nào',
-        reportedAt: new Date(),
-        daQuaHan: false,
-        adminUrl: process.env.FRONTEND_URL
-            ? `${process.env.FRONTEND_URL.replace(/\/+$/, '')}/admin/orders`
-            : ''
+        confirmedAt: new Date(),
+        confirmedByName: 'npm run check:mail'
     });
 
     console.log('Dang gui thu toi', MAIL_ADMIN, '...');

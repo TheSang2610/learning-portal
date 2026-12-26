@@ -4,7 +4,7 @@ import type { SettingsTabKey } from "@/src/types/settings";
 
 // Giu dung mot bo luat voi may chu (backend/src/routes/userRoutes.js). Lech
 // nhau la nguoi dung chon duoc anh ma tai len lai bi tu choi.
-export const MAX_IMAGE_MB = 5;
+export const MAX_IMAGE_MB = 4;
 export const IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 export const SETTINGS_NAV: {

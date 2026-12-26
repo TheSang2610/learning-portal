@@ -9,10 +9,10 @@ const storage = multer.memoryStorage();
 // Truoc day cho nay khong dat limits: mot nguoi dung co quyen dang bai co the
 // day len file vai GB va lam het bo nho may chu.
 //
-// 100MB de con cho video bai hoc. Anh bia va logo nho hon nhieu nhung dung
-// chung mot bo nay; hai duong moi hon (tai lieu, anh dai dien) co bo multer
-// rieng voi han chat hon - xem documentRoutes.js va userRoutes.js.
-const MAX_UPLOAD_MB = 100;
+// 4MB vi Vercel chan moi request nang hon 4,5MB truoc khi toi day: ghi cao hon thi
+// chay o may duoc ma len web that la hong. Moi duong tai file qua backend dung chung
+// so nay; video bai giang di thang tu trinh duyet len Cloudinary (privateVideo.js).
+const MAX_UPLOAD_MB = 4;
 
 const uploadCloud = multer({
   storage: storage,
@@ -46,4 +46,4 @@ const uploadToCloudinary = (fileBuffer, resourceType = 'auto', options = {}) => 
   });
 };
 
-module.exports = { uploadCloud, uploadLessonFiles, uploadToCloudinary };  
+module.exports = { MAX_UPLOAD_MB, uploadCloud, uploadLessonFiles, uploadToCloudinary };  

@@ -175,47 +175,11 @@ const deleteNote = async (req, res) => {
     }
 };
 
-// @desc    Tat ca ghi chu cua toi, gom theo khoa
-// @route   GET /api/ghi-chu/cua-toi
-// @access  da dang nhap
-//
-// KHONG qua cong bai hoc: day la du lieu cua chinh nguoi goi, khong phai noi
-// dung khoa hoc. Neu hoc vien het han xem mot khoa thi ghi chu ho tu go van la
-// cua ho - chan o day la lay mat ghi chep cua nguoi ta.
-const myNotes = async (req, res) => {
-    try {
-        const page = Math.max(parseInt(req.query.trang, 10) || 1, 1);
-        const pageSize = 50;
-
-        const [list, total] = await Promise.all([
-            LessonNote.find({ user: req.user._id })
-                .sort({ createdAt: -1 })
-                .skip((page - 1) * pageSize)
-                .limit(pageSize)
-                .populate('course', 'title slug')
-                .populate('lesson', 'title')
-                .lean(),
-            LessonNote.countDocuments({ user: req.user._id }),
-        ]);
-
-        res.status(200).json({
-            danhSach: list,
-            trang: page,
-            tong: total,
-            conNua: page * pageSize < total,
-        });
-    } catch (error) {
-        console.error('[ghi-chu]', error.message);
-        res.status(500).json({ message: 'Không đọc được ghi chú.' });
-    }
-};
-
 module.exports = {
     getNotes,
     addNote,
     editNote,
     deleteNote,
-    myNotes,
     normalizeTimestamp,
     MAX_LENGTH,
     MAX_PER_LESSON,

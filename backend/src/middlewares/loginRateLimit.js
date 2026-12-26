@@ -26,7 +26,7 @@
 // Bo dem KHONG con nam trong bo nho tien trinh nua - xem models/RateLimitCounter.js
 // de biet vi sao Map trong RAM gan nhu vo tac dung tren Vercel.
 
-const { stillLocked, recordFailure, unlock } = require('../utils/rateLimitStore');
+const { stillLocked, claimAttempt, giveBack, unlock } = require('../utils/rateLimitStore');
 
 const WINDOW_MS = 15 * 60 * 1000; // 15 phut
 const MAX_FAILS_EMAIL = 5;        // sai qua 5 lan tren CUNG mot email, tu CUNG mot IP
@@ -67,45 +67,45 @@ const keysOf = (req) => {
     };
 };
 
+// Cau tra loi chung cho moi cho chan vi nhap sai mat khau qua nhieu lan.
+const tooManyAttempts = (res, secondsLeft) => {
+    res.set('Retry-After', String(secondsLeft));
+    return res.status(429).json({
+        message: `Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${Math.ceil(secondsLeft / 60)} phút.`,
+        retryAfter: secondsLeft,
+    });
+};
+
+// Dang bi khoa thi tu choi ngay va KHONG dem them: nguoi dang bi khoa thu lai
+// vai lan khong duoc tu keo dai thoi gian khoa cua minh.
 const loginRateLimit = async (req, res, next) => {
-    const now = Date.now();
     const keys = keysOf(req);
 
     // Mot luot doc duy nhat cho ca ba khoa.
-    const secondsLeft = await stillLocked(
-        [keys.theoEmail, keys.byIp, keys.byAccount],
-        now,
-    );
+    const secondsLeft = await stillLocked([keys.theoEmail, keys.byIp, keys.byAccount]);
+    if (secondsLeft > 0) return tooManyAttempts(res, secondsLeft);
 
-    if (secondsLeft > 0) {
-        res.set('Retry-After', String(secondsLeft));
-        return res.status(429).json({
-            message: `Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${Math.ceil(secondsLeft / 60)} phút.`,
-            retryAfter: secondsLeft,
-        });
-    }
-
-    // Cho controller bao ket qua nguoc lai
+    // Cho controller dem luot thu va xoa bo dem khi dang nhap dung.
     req.loginAttemptKey = keys;
     next();
 };
 
-// Goi khi dang nhap SAI.
-//
-// PHAI await o ben goi. Tren serverless, container co the bi dong bang ngay
-// sau khi phan hoi duoc gui di: mot phep ghi chua await xong la mot lan sai
-// khong bao gio duoc dem.
-const recordLoginFailure = async (keys) => {
-    if (!keys) return;
-    const now = Date.now();
-
-    // Ba khoa doc lap nhau nen ghi song song.
-    await Promise.all([
-        recordFailure(keys.theoEmail, MAX_FAILS_EMAIL, WINDOW_MS, now),
-        recordFailure(keys.byIp, MAX_FAILS_IP, WINDOW_MS, now),
-        recordFailure(keys.byAccount, MAX_ACCOUNT_FAILS, WINDOW_MS, now),
-    ]);
-};
+/**
+ * Goi NGAY TRUOC khi so mat khau. Tra ve so giay phai cho, 0 = duoc so.
+ * Vi sao dem truoc chu khong dem sau khi biet sai: xem claimAttempt.
+ *
+ * `realKey` la khoa cua dia chi that khi nguoi dung go ten ngan - xem loginUser.
+ */
+const claimLoginAttempt = (keys, realKey = null) =>
+    claimAttempt(
+        [
+            [keys.theoEmail, MAX_FAILS_EMAIL],
+            [keys.byIp, MAX_FAILS_IP],
+            [keys.byAccount, MAX_ACCOUNT_FAILS],
+            ...(realKey ? [[realKey, MAX_ACCOUNT_FAILS]] : []),
+        ],
+        WINDOW_MS,
+    );
 
 // Goi khi dang nhap DUNG.
 //
@@ -113,20 +113,22 @@ const recordLoginFailure = async (keys) => {
 // xoa duoc khoa theo tai khoan thi phai dang nhap dung vao chinh tai khoan do,
 // nen ke tan cong khong loi dung duoc.
 //
-// KHONG dung toi bo dem theo IP: ke tan cong do trung mot tai khoan bat ky ma
-// duoc lam moi han muc IP thi nguong kia thanh vo dung. Bo dem IP tu het han
-// sau 15 phut.
-const clearLoginAttempts = async (keys) => {
-    if (!keys) return;
-    await Promise.all([
+// Bo dem theo IP chi tra lai DUNG luot nay, khong xoa: ke tan cong do trung mot
+// tai khoan bat ky ma duoc lam moi han muc IP thi nguong kia thanh vo dung. Con
+// khong tra lai thi 30 hoc vien chung mot mang truong dang nhap DUNG la khoa ca
+// truong.
+const clearLoginAttempts = (keys, realKey = null) =>
+    Promise.all([
         unlock(keys.theoEmail),
         unlock(keys.byAccount),
+        giveBack(keys.byIp),
+        realKey ? unlock(realKey) : null,
     ]);
-};
 
 module.exports = {
     loginRateLimit,
-    recordLoginFailure,
+    tooManyAttempts,
+    claimLoginAttempt,
     clearLoginAttempts,
     accountKey,
     WINDOW_MS,

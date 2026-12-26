@@ -145,22 +145,36 @@ const receiveBankCredit = async (req, res) => {
                     xuLy: 'chua_khop'
                 });
             } catch (err) {
-                if (err?.code === 11000) {
-                    // Da nhan bao co nay roi. Tra 200 de nha cung cap thoi phat
-                    // lai; tra loi thi ho cu phat mai.
+                if (err?.code !== 11000) throw err;
+
+                // Da nhan bao co nay roi. ghiChu chi duoc ghi khi XU LY XONG, nen
+                // con rong nghia la lan truoc hong giua chung (tra 500) va day la
+                // lan phat lai ma minh da xin - phai lam tiep. Ban cu coi moi lan
+                // trung la xong: tien da ve ma khoa khong bao gio tu mo.
+                record = await BankTransaction.findOne({ maGiaoDich: bc.maGiaoDich, ghiChu: '' });
+                if (!record) {
+                    // Tra 200 de nha cung cap thoi phat lai; tra loi thi ho cu
+                    // phat mai.
                     result.push({ maGiaoDich: bc.maGiaoDich, xuLy: 'trung' });
                     continue;
                 }
-                throw err;
             }
 
             const outcome = await processBankCredit(bc);
 
-            record.maNap = outcome.maNap ?? null;
-            record.order = outcome.order ?? null;
-            record.xuLy = outcome.xuLy;
-            record.ghiChu = String(outcome.ghiChu || '').slice(0, 500);
-            await record.save();
+            // Lan dau va lan phat lai co the chay chong nhau. Ben THAT SU mo khoa
+            // duoc ghi ket qua; ben con lai chi ghi khi nhat ky con trong.
+            await BankTransaction.updateOne(
+                { _id: record._id, ...(outcome.xuLy === 'da_mo_khoa' ? {} : { ghiChu: '' }) },
+                {
+                    $set: {
+                        maNap: outcome.maNap ?? null,
+                        order: outcome.order ?? null,
+                        xuLy: outcome.xuLy,
+                        ghiChu: String(outcome.ghiChu).slice(0, 500)
+                    }
+                }
+            );
 
             result.push({ maGiaoDich: bc.maGiaoDich, xuLy: outcome.xuLy });
         }

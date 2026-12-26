@@ -29,6 +29,10 @@ const enrollmentSchema = new mongoose.Schema({
                 type: Number, // seconds
                 default: 0
             },
+            // Da xem het video - dieu kien mo bai kiem tra (quizController).
+            // Co y KHONG dat default: co default thi moi lan luu, mongoose ghi
+            // them truong nay vao ban ghi cu.
+            videoWatched: Boolean,
             completedAt: Date
         }
     ],

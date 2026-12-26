@@ -16,7 +16,7 @@ const MAX_VISIBLE = 3;
 // viec cua khach vang lai.
 const PUBLIC_FIELDS = 'tieuDe noiDung duongDan mucDo createdAt';
 
-// Ghi thong bao chuong theo lo, giong sendSystemNotification: 500 ban ghi mot lan
+// Ghi thong bao chuong theo lo, 500 ban ghi mot lan
 // cho khong cham gioi han kich thuoc lenh cua Mongo khi he thong dong nguoi.
 const HAS_LEAK = 500;
 

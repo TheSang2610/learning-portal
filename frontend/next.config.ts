@@ -65,11 +65,9 @@ const nextConfig: NextConfig = {
   // route Next moi dat trung duong voi backend se AM THAM che mat backend -
   // hien khong co cho nao trung (backend khong mount gi o /api/auth).
   //
-  // LUU Y KHI DEPLOY: file tai len cung di qua day. Anh dai dien 5MB va tai
-  // lieu 20MB thi khong sao, nhung video bai hoc cho toi 100MB co the vuot han
-  // muc kich thuoc than request cua nen tang. Gap thi dat
-  // NEXT_PUBLIC_GOI_THANG_BACKEND=1 (xem services/apiBase.ts) va chap nhan
-  // rang luc do cookie tro lai la ben thu ba.
+  // LUU Y KHI DEPLOY: file tai len cung di qua day, va Vercel chan moi request
+  // nang hon 4,5MB. Vi vay moi gioi han tai file deu la 4MB (backend:
+  // utils/uploadCloud.js); video bai hoc di thang tu trinh duyet len Cloudinary.
   async rewrites() {
     return {
       beforeFiles: [],

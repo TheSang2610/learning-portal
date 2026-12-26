@@ -62,11 +62,6 @@ export default function OrderRow({
         {order.confirmedBy && (
           <div className={styles.box5}>{C.row.confirmedBy(order.confirmedBy.name)}</div>
         )}
-        {order.daBaoChuyenKhoanLuc && order.status !== "paid" && (
-          <div className={styles.box6}>
-            {C.row.reportedAt(dateTime(order.daBaoChuyenKhoanLuc))}
-          </div>
-        )}
       </td>
       <td className={styles.cell5}>{dateTime(order.createdAt)}</td>
       <td className={styles.cell6}>

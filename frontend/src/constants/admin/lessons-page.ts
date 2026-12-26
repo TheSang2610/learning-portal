@@ -21,7 +21,6 @@ export const ADMIN_LESSONS = {
   columns: ["Tên bài học", "Thời lượng", "Trạng thái bài tập (Quiz)", "Hành động"],
 
   row: {
-    minutes: "phút",
     noDuration: "--:--",
     quizPublished: "Đang Công Bố",
     quizDraft: "Bản Nháp (Ẩn)",

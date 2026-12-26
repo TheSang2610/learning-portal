@@ -132,6 +132,9 @@ export const handleResponse = async (res: Response) => {
         window.location.href = "/";
       });
     }
+    // Vercel tu chan request nang hon 4,5MB va tra mot cau tieng Anh tho, backend
+    // khong kip noi gi.
+    if (res.status === 413) throw new Error("File quá nặng, tối đa 4MB.");
     throw new Error(data.message || `Request failed with status ${res.status}`);
   }
 
@@ -201,6 +204,9 @@ export const apiRequest = async (path: string, options: RequestInit = {}) => {
     clearApiCache();
     return rawRequest(url, options);
   }
+
+  // Noi goi can so lieu ngay luc nay (don dang cho tien ve) thi bo qua bo dem.
+  if (options.cache === "no-store") return rawRequest(url, options);
 
   const key = url;
 

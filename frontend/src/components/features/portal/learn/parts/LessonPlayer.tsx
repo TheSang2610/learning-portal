@@ -5,6 +5,7 @@ import { LEARN } from "@/src/constants/portal/learn-page";
 import type { Lesson } from "@/src/services/lesson.api";
 
 import VideoWatermark from "./VideoWatermark";
+import WatchProgress, { type WatchProgressData } from "./WatchProgress";
 import styles from "../CourseLearn.module.scss";
 
 const P = LEARN.player;
@@ -17,6 +18,11 @@ interface LessonPlayerProps {
   iframeRef?: RefObject<HTMLIFrameElement | null>;
   /** Loi nhac khi nguoi hoc co tua / tang toc. Rong thi an. */
   seekNotice?: string;
+  /** Cho tua va doi toc do tu do. Mac dinh co: trang quan tri xem thu bai. */
+  done?: boolean;
+  /** null: khong doc duoc tien do (Vimeo, bai khong video). */
+  watchProgress?: WatchProgressData | null;
+  onTogglePlay?: () => void;
   embedVideo: string | null;
   videoError: string;
   onLoadedMetadata: () => void;
@@ -35,6 +41,9 @@ export default function LessonPlayer({
   videoRef,
   iframeRef,
   seekNotice,
+  done = true,
+  watchProgress,
+  onTogglePlay,
   embedVideo,
   videoError,
   onLoadedMetadata,
@@ -63,76 +72,94 @@ export default function LessonPlayer({
   }, [videoRef]);
 
   return (
-    <div ref={boxRef} className={styles.card5}>
-      {embedVideo ? (
-        <iframe
-          ref={iframeRef}
-          key={lesson._id}
-          src={embedVideo}
-          title={lesson.title}
-          className={styles.frame}
-          allow={P.iframeAllow}
-          referrerPolicy="strict-origin-when-cross-origin"
-          allowFullScreen
-        />
-      ) : lesson.videoUrl ? (
-        <>
-          {/* KHONG dat crossOrigin o day. Dat vao la trinh duyet doi
+    <>
+      <div ref={boxRef} className={styles.card5}>
+        {embedVideo ? (
+          <iframe
+            ref={iframeRef}
+            // Xong bai thi src doi (tra lai thanh dieu khien): dung iframe MOI de
+            // Player cu khong con bam vao no.
+            key={`${lesson._id}-${embedVideo}`}
+            src={embedVideo}
+            title={lesson.title}
+            className={styles.frame}
+            allow={P.iframeAllow}
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+          />
+        ) : lesson.videoUrl ? (
+          <>
+            {/* KHONG dat crossOrigin o day. Dat vao la trinh duyet doi
               may chu video phai gui header Access-Control-Allow-Origin;
               may chu nao khong gui thi video bi chan thang, nguoi hoc
               chi thay o den. 18 bai dung media.w3.org da dinh dung loi
               do. crossOrigin chi can khi muon ve khung hinh ra canvas
               hoac nap phu de tu ten mien khac - trang nay khong lam. */}
-          <video
-            ref={videoRef}
-            key={lesson._id}
-            controls
-            // Bo nut tai ve va cua so noi (PiP): cua so noi tach video khoi
-            // watermark. Khong phai bao mat that - chi bot loi tat de dang.
-            controlsList="nodownload"
-            disablePictureInPicture
-            onContextMenu={(e) => e.preventDefault()}
-            className={styles.video}
-            onLoadedMetadata={onLoadedMetadata}
-            onEnded={onEnded}
-            onError={(e) => {
-              console.error("❌ Video element error:", e);
-              onVideoError(P.playError);
-            }}
-          />
-          {watermark && <VideoWatermark label={watermark} />}
-          {videoError && (
-            <div className={styles.floating}>
-              <p className={styles.text4}>
-                {P.errorPrefix}
-                {videoError}
-              </p>
-            </div>
-          )}
-        </>
-      ) : lesson.biKhoa ? (
-        /* May chu da cat videoUrl vi nguoi xem chua duoc mo khoa hoc.
+            <video
+              ref={videoRef}
+              key={lesson._id}
+              controls
+              // Bo nut tai ve va cua so noi (PiP): cua so noi tach video khoi
+              // watermark. Khong phai bao mat that - chi bot loi tat de dang.
+              controlsList={done ? "nodownload" : "nodownload noplaybackrate"}
+              disablePictureInPicture
+              onContextMenu={(e) => e.preventDefault()}
+              className={`${styles.video} ${done ? "" : styles.noSeek}`}
+              onLoadedMetadata={onLoadedMetadata}
+              onEnded={onEnded}
+              onError={(e) => {
+                console.error("❌ Video element error:", e);
+                onVideoError(P.playError);
+              }}
+            />
+            {watermark && <VideoWatermark label={watermark} />}
+            {videoError && (
+              <div className={styles.floating}>
+                <p className={styles.text4}>
+                  {P.errorPrefix}
+                  {videoError}
+                </p>
+              </div>
+            )}
+          </>
+        ) : lesson.biKhoa ? (
+          /* May chu da cat videoUrl vi nguoi xem chua duoc mo khoa hoc.
            Truoc day cho nay hien "chua cau hinh video" - nguoi hoc doc
            xong tuong he thong hong, khong biet la minh chua duoc duyet. */
-        <div className={styles.floating2}>
-          <Lock size={40} className={styles.box16} />
-          <p className={styles.text5}>{expired ? P.expiredTitle : P.lockedTitle}</p>
-          <p className={styles.text6}>{expired ? P.expiredText : P.lockedText}</p>
-          <button onClick={onOpenCourse} className={styles.button3}>
-            {expired ? P.expiredCta : P.lockedCta}
-          </button>
-        </div>
-      ) : (
-        <div className={styles.floating3}>
-          <BookOpen size={48} className={styles.box17} />
-          <p className={styles.text7}>{P.noVideo}</p>
-        </div>
+          <div className={styles.floating2}>
+            <Lock size={40} className={styles.box16} />
+            <p className={styles.text5}>{expired ? P.expiredTitle : P.lockedTitle}</p>
+            <p className={styles.text6}>{expired ? P.expiredText : P.lockedText}</p>
+            <button onClick={onOpenCourse} className={styles.button3}>
+              {expired ? P.expiredCta : P.lockedCta}
+            </button>
+          </div>
+        ) : (
+          <div className={styles.floating3}>
+            <BookOpen size={48} className={styles.box17} />
+            <p className={styles.text7}>{P.noVideo}</p>
+          </div>
+        )}
+        {seekNotice && (
+          <div role="alert" className={styles.seekNotice}>
+            {seekNotice}
+          </div>
+        )}
+      </div>
+      {watchProgress && (
+        <WatchProgress
+          data={watchProgress}
+          done={done}
+          // the <video> van con nut phat / toan man hinh rieng; YouTube bo
+          // controls thi mat ca hai nen phai tu dat.
+          onTogglePlay={embedVideo && !done ? onTogglePlay : undefined}
+          onFullscreen={
+            embedVideo && !done
+              ? () => boxRef.current?.requestFullscreen?.().catch(() => {})
+              : undefined
+          }
+        />
       )}
-      {seekNotice && (
-        <div role="alert" className={styles.seekNotice}>
-          {seekNotice}
-        </div>
-      )}
-    </div>
+    </>
   );
 }

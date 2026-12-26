@@ -35,13 +35,6 @@ export interface Order {
    */
   secondsLeft: number;
   paidAt: string | null;
-  /**
-   * Lúc học viên bấm "Tôi đã chuyển khoản". `null` = chưa bấm.
-   *
-   * Không phải bằng chứng đã trả tiền — chỉ là lời khai, dùng để xếp thứ tự
-   * việc cho quản trị và để giao diện biết đã báo rồi thì đừng cho bấm lại.
-   */
-  daBaoChuyenKhoanLuc: string | null;
   createdAt: string;
   course: OrderCourse | null;
   /**
@@ -55,6 +48,8 @@ export interface Order {
   giaGoc: number;
   maGiamGia: string | null;
   soTienGiam: number;
+  /** Đơn giỏ hàng: khóa được mã giảm giá áp vào. Cần khi tạo lại đơn đã hết hạn. */
+  courseIdGiam: string | null;
 }
 
 /**
@@ -94,35 +89,19 @@ export const createCartOrder = async (
     ),
   });
 
+// no-store: trang thanh toan hoi lai moi 10 giay, qua bo dem 30 giay thi tien da ve ma
+// man hinh van "cho thanh toan" va dong ho dem nguoc nhay lui.
 export const getOrderByCode = async (code: string): Promise<{ order: Order }> =>
-  apiRequest(`/orders/${encodeURIComponent(code)}`);
+  apiRequest(`/orders/${encodeURIComponent(code)}`, { cache: "no-store" });
 
 export const cancelOrder = async (code: string): Promise<{ message: string }> =>
   apiRequest(`/orders/${encodeURIComponent(code)}/cancel`, { method: "PUT" });
-
-/**
- * Học viên báo đã chuyển khoản → máy chủ gửi mail cho quản trị đối chiếu.
- *
- * KHÔNG đổi đơn sang "đã thanh toán": đây là lời khai của người mua, chỉ quản
- * trị nhìn thấy tiền trong sao kê mới được xác nhận.
- */
-export const reportTransfer = async (
-  code: string,
-): Promise<{
-  message: string;
-  daBaoChuyenKhoanLuc: string;
-  daQuaHan: boolean;
-  daGuiMail: boolean;
-  mailDaCauHinh: boolean;
-}> => apiRequest(`/orders/${encodeURIComponent(code)}/da-chuyen`, { method: "PUT" });
 
 // ---------------------------------------------------------------------------
 // Phần dành cho quản trị
 // ---------------------------------------------------------------------------
 
 export interface AdminOrder {
-  /** Lúc học viên bấm "Tôi đã chuyển khoản". `null` = chưa bấm. */
-  daBaoChuyenKhoanLuc?: string | null;
   _id: string;
   code: string;
   status: OrderStatus;
@@ -149,8 +128,6 @@ export const getAdminOrders = async (options?: {
   limit: number;
   total: number;
   pendingCount: number;
-  /** Số đơn CÓ NGƯỜI ĐANG CHỜ: đã bấm báo chuyển khoản, đang đợi đối chiếu. */
-  daBaoCount: number;
 }> => {
   const q = new URLSearchParams();
   if (options?.status) q.set("status", options.status);
@@ -159,6 +136,26 @@ export const getAdminOrders = async (options?: {
   if (options?.limit) q.set("limit", String(options.limit));
   const extension = q.toString();
   return apiRequest(`/admin/orders${extension ? `?${extension}` : ""}`);
+};
+
+/** Một khoản tiền đã về mà máy chủ không tự mở khóa được. */
+export interface UnmatchedCredit {
+  _id: string;
+  soTien: number;
+  noiDung: string;
+  /** Vì sao chưa khớp. Rỗng = máy chủ lỗi giữa chừng, đang chờ ngân hàng báo lại. */
+  ghiChu: string;
+  thoiGianNganHang: string | null;
+  createdAt: string;
+  order: { code: string; status: OrderStatus } | null;
+}
+
+export const getUnmatchedCredits = async (): Promise<UnmatchedCredit[]> => {
+  const { bankCredit }: { bankCredit: UnmatchedCredit[] } = await apiRequest(
+    "/ngan-hang/quan-tri/bao-co?xuLy=chua_khop&limit=100",
+  );
+  // Chuyen thieu tien ma quan tri da xac nhan tay thi khong con gi phai lam.
+  return bankCredit.filter((c) => c.order?.status !== "paid");
 };
 
 export const confirmOrder = async (

@@ -26,7 +26,6 @@ export const INSTRUCTOR_LESSONS = {
   columns: ["Tên bài giảng", "Thời lượng", "Bài tập (Quiz)", "Hành động"],
 
   row: {
-    minutes: "phút",
     noDuration: "--:--",
     quizOpen: "Đang mở",
     quizHidden: "Ẩn",

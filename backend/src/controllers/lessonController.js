@@ -1,10 +1,11 @@
 const Lesson = require('../models/Lesson');
 const Course = require('../models/Course');
+const Enrollment = require('../models/Enrollment');
 const Quiz = require('../models/Quiz');
 const QuizAttempt = require('../models/QuizAttempt');
-const { protect } = require('../middlewares/authMiddleware');
 const { uploadToCloudinary } = require('../utils/uploadCloud');
 const { canViewContent } = require('../utils/contentAccess');
+const { createSlug } = require('../utils/textUtils');
 const { isValidVideoId, attachPlaybackUrl, videoUploadParams } = require('../utils/privateVideo');
 
 // @desc    Chu ky de trinh duyet upload video THANG len kho kin Cloudinary
@@ -22,27 +23,16 @@ const getVideoSignature = async (req, res) => {
     }
 };
 
-// Hàm helper chuyển đổi Tiếng Việt có dấu thành Slug gọn đẹp
-const slugify = (str) => {
-    str = str.toLowerCase();
-    str = str.replace(/à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ/g, "a");
-    str = str.replace(/è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ/g, "e");
-    str = str.replace(/ì|í|ị|ỉ|ĩ/g, "i");
-    str = str.replace(/ò|ó|ọ|ỏ|õ|ô|ồ|ố|ộ|ổ|ỗ|ơ|ờ|ớ|ợ|ở|ỡ/g, "o");
-    str = str.replace(/ù|ú|ụ|ủ|ũ|ư|ừ|ứ|ự|ử|ữ/g, "u");
-    str = str.replace(/ỳ|ý|ỵ|ỷ|ỹ/g, "y");
-    str = str.replace(/đ/g, "d");
-    str = str.replace(/[^a-z0-9 -]/g, ""); 
-    str = str.replace(/\s+/g, "-"); 
-    str = str.replace(/-+/g, "-"); 
-    return str;
-};
+const slugify = (title) => createSlug(title, { dai: 200, defaults: 'bai-hoc' });
 
 // @desc    Thêm bài học vào khóa học
 // @route   POST /api/lessons
 const addLesson = async (req, res) => {
     try {
         const { courseId, title, content, order } = req.body;
+        // Dang "12:30". Truoc 26/12/2026 trang tao bai co gui len ma cho nay khong doc,
+        // nen moi bai tao tu giao dien deu khong co thoi luong.
+        const duration = String(req.body.duration || '').match(/^\d{1,3}:[0-5]\d$/)?.[0];
 
         const course = await Course.findById(courseId);
         if (!course) {
@@ -87,7 +77,7 @@ const addLesson = async (req, res) => {
         }
 
         const lesson = await Lesson.create({
-            courseId, title, slug, content, videoUrl, videoPublicId, documentUrl, order
+            courseId, title, slug, content, videoUrl, videoPublicId, documentUrl, order, duration
         });
 
         // Cập nhật mảng lessons trong Course model
@@ -115,39 +105,6 @@ const getLessonById = async (req, res) => {
         // tai khoan mien phi bat ky goi thang vao day la lay duoc videoUrl cua
         // khoa co phi - di vong hoan toan qua cong 402 o enrollInCourse.
         const course = await Course.findById(lesson.courseId).select('instructor');
-        if (!(await canViewContent(course, req.user))) {
-            return res.status(403).json({
-                message: 'Bạn cần đăng ký khóa học này để xem nội dung bài học',
-                requiresEnrollment: true,
-            });
-        }
-
-        res.status(200).json(attachPlaybackUrl(lesson, req.user));
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
-// @desc    Lấy chi tiết một bài học bằng SLUG (Dành cho Học viên xem bài học chuẩn SEO)
-// @route   GET /api/lessons/course/:courseSlug/lesson/:lessonSlug
-const getLessonBySlug = async (req, res) => {
-    try {
-        const { courseSlug, lessonSlug } = req.params;
-
-        // 1. Tìm thông tin khóa học dựa vào courseSlug trước
-        const course = await Course.findOne({ slug: courseSlug });
-        if (!course) {
-            return res.status(404).json({ message: 'Không tìm thấy khóa học tương ứng' });
-        }
-
-        // 2. Tìm bài học có slug tương ứng nằm trong khóa học đó
-        const lesson = await Lesson.findOne({ courseId: course._id, slug: lessonSlug });
-        if (!lesson) {
-            return res.status(404).json({ message: 'Không tìm thấy bài học trong khóa học này' });
-        }
-
-        // Cung mot cong nhu getLessonById - hai duong dan khac nhau toi cung
-        // mot tai san thi phai khoa ca hai, khoa mot cai la nhu khong khoa.
         if (!(await canViewContent(course, req.user))) {
             return res.status(403).json({
                 message: 'Bạn cần đăng ký khóa học này để xem nội dung bài học',
@@ -189,6 +146,11 @@ const updateLesson = async (req, res) => {
         ) {
             delete req.body.videoUrl;
         }
+
+        // So gia tri chu khong dung isModified: bai cu chua co truong videoPublicId,
+        // gan '' vao la mongoose bao da doi du video van nhu cu.
+        const videoSource = () => `${lesson.videoPublicId || ''}|${lesson.videoUrl || ''}`;
+        const oldVideo = videoSource();
 
         // XỬ LÝ UPLOAD FILE KHI CẬP NHẬT
         if (req.files) {
@@ -238,6 +200,16 @@ const updateLesson = async (req, res) => {
         lesson.order = order !== undefined ? order : lesson.order;
 
         const updatedLesson = await lesson.save();
+        // Video khac thi so giay da xem cua video cu het nghia, ma updateWatchTime chi
+        // tang nen phai dat lai o day; muon lam bai kiem tra thi xem het video moi.
+        // Bai da hoan thanh thi giu nguyen.
+        if (videoSource() !== oldVideo) {
+            await Enrollment.updateMany(
+                { course: lesson.courseId, 'lessonProgress.lesson': lesson._id },
+                { $set: { 'lessonProgress.$[lp].watchedDuration': 0, 'lessonProgress.$[lp].videoWatched': false } },
+                { arrayFilters: [{ 'lp.lesson': lesson._id, 'lp.status': { $ne: 'completed' } }] },
+            );
+        }
         res.status(200).json(attachPlaybackUrl(updatedLesson, req.user));
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -273,4 +245,4 @@ const deleteLesson = async (req, res) => {
     }
 };
 
-module.exports = { addLesson, getLessonById, getLessonBySlug, updateLesson, deleteLesson, getVideoSignature };
+module.exports = { addLesson, getLessonById, updateLesson, deleteLesson, getVideoSignature };

@@ -1,6 +1,8 @@
 const Quiz = require('../models/Quiz');
 const QuizAttempt = require('../models/QuizAttempt');
 const Course = require('../models/Course');
+const Enrollment = require('../models/Enrollment');
+const Lesson = require('../models/Lesson');
 const { canViewContent } = require('../utils/contentAccess');
 
 // Trang thai cua mot luot HOP LE (tinh vao so luot, la "luot gan nhat").
@@ -9,7 +11,6 @@ const { canViewContent } = require('../utils/contentAccess');
 // giang vien khong thay trong thong ke. Chi 'reset' (cho/tu lam lai) la khong tinh.
 const VALID_ATTEMPT_STATUSES = ['submitted', 'graded', 'reviewed'];
 const mongoose = require('mongoose');
-const { attachPracticeQuiz } = require('../utils/practiceList');
 
 // Quiz la noi dung khoa hoc, phai qua cung cong voi bai hoc (utils/contentAccess).
 // Truoc 09/12/2026 ba duong doc/nop quiz khong kiem gi: tai khoan chua mua goi
@@ -30,35 +31,31 @@ const isCourseStaff = async (courseId, user) => {
     return !!course && String(course.instructor) === String(user?._id);
 };
 
-// @desc    Danh sach bai luyen tap cho trang /practice (cong khai, khong can dang nhap)
-// @route   GET /api/quizzes/practice
+// Trang hoc khong do duoc video Vimeo da chay toi dau nen khong the bat xem het.
+// Cung hai dang link voi frontend/src/services/videoEmbed.ts.
+const VIMEO_LINK = /^\s*https?:\/\/(www\.)?(vimeo\.com\/\d+|player\.vimeo\.com\/video\/\d+)/i;
+
+// Phai xem het video cua bai moi duoc lay de va nop bai. Truoc 26/12/2026 khong co
+// luat nay: chua phat giay video nao van lam duoc bai kiem tra, dat la bai tinh
+// xong, du bai la lay duoc chung nhan. Goi SAU canUseQuizCourse.
 //
-// Chi lay quiz DA XUAT BAN nam trong khoa hoc DA XUAT BAN. Tra thong tin tom tat,
-// khong tra cau hoi - xem utils/practiceList.js. Lam bai thi van phai vao khoa
-// hoc, nen cong noi dung co phi (contentAccess) khong bi di vong qua duong nay.
-const getPracticeList = async (req, res) => {
-    try {
-        const publishedCourseIds = await Course.find({ isPublished: true }).select('_id').lean();
+// Gioi han: videoWatched do trinh duyet bao len (complete-lesson), may chu khong tu
+// biet video da chay toi dau.
+const videoNotFinished = async (quiz, user) => {
+    const lessonId = quiz.lesson?._id ?? quiz.lesson;
+    if (!lessonId) return false;
+    const lesson = await Lesson.findById(lessonId).select('videoUrl videoPublicId').lean();
+    const trackable = lesson?.videoPublicId || (lesson?.videoUrl && !VIMEO_LINK.test(lesson.videoUrl));
+    if (!trackable) return false;
 
-        const quizzes = await Quiz.find({
-            isPublished: true,
-            course: { $in: publishedCourseIds.map((k) => k._id) }
-        })
-            // Chi can _id cua cau hoi de dem so cau; khong keo noi dung/dap an ve
-            .select('title description course questions._id')
-            .populate('course', 'title slug')
-            .lean();
-
-        const attemptRecord = await QuizAttempt.aggregate([
-            { $match: { quiz: { $in: quizzes.map((q) => q._id) } } },
-            { $group: { _id: '$quiz', n: { $sum: 1 } } }
-        ]);
-        const attemptTotal = new Map(attemptRecord.map((x) => [String(x._id), x.n]));
-
-        res.json(attachPracticeQuiz(quizzes, attemptTotal));
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
+    const enrollment = await Enrollment.findOne({ course: quiz.course, student: user._id })
+        .select('lessonProgress')
+        .lean();
+    // Khong ghi danh ma qua duoc canUseQuizCourse la admin / giang vien cua khoa vao
+    // xem thu: khong co cho luu tien do, khoa lai la khong bao gio mo duoc.
+    if (!enrollment) return false;
+    const lp = (enrollment.lessonProgress || []).find((p) => String(p.lesson) === String(lessonId));
+    return !(lp?.videoWatched || lp?.status === 'completed');
 };
 
 // @desc    Tạo quiz mới
@@ -119,9 +116,11 @@ const getCourseQuizzes = async (req, res) => {
         const { courseId } = req.params;
         const { lessonId } = req.query; // Nhận lessonId từ query string
 
-        // Tối ưu hóa bảo mật ẩn đáp án đối với học viên
+        // Hoc vien chi nhan ban tom tat, lay de thi qua getQuizById (noi kiem da xem
+        // het video chua). Truoc 26/12/2026 duong nay tra ca cau hoi, chi giau dap an:
+        // chua xem video van doc duoc toan bo de.
         const staff = await isCourseStaff(courseId, req.user);
-        const selectFields = staff ? '' : '-questions.correctAnswer -questions.options.isCorrect -questions.explanation';
+        const selectFields = staff ? '' : '-questions';
 
         // Tạo object bộ lọc động
         if (!(await canUseQuizCourse(courseId, req.user))) {
@@ -160,6 +159,9 @@ const getQuizById = async (req, res) => {
         }
         if (!(await canUseQuizCourse(quiz.course, req.user))) {
             return res.status(403).json({ message: 'Bạn chưa có quyền học khóa này', requiresEnrollment: true });
+        }
+        if (await videoNotFinished(quiz, req.user)) {
+            return res.status(403).json({ message: 'Bạn cần xem hết video bài học trước khi làm bài kiểm tra' });
         }
 
         // Kiểm tra an toàn trạng thái Published
@@ -329,6 +331,9 @@ const submitQuizAttempt = async (req, res) => {
         if (!(await canUseQuizCourse(quiz.course, req.user))) {
             return res.status(403).json({ message: 'Bạn chưa có quyền học khóa này', requiresEnrollment: true });
         }
+        if (await videoNotFinished(quiz, req.user)) {
+            return res.status(403).json({ message: 'Bạn cần xem hết video bài học trước khi làm bài kiểm tra' });
+        }
 
         // 🎯 SỬA TẠI ĐÂY: Chỉ đếm những lượt đã nộp thành công, bỏ qua lượt bị giảng viên 'reset'
         const attemptCount = await QuizAttempt.countDocuments({ 
@@ -408,9 +413,6 @@ const submitQuizAttempt = async (req, res) => {
 
         let lessonCompletedMessage = '';
         if (passed && quiz.lesson) {
-            const Enrollment = require('../models/Enrollment');
-            const Course = require('../models/Course'); 
-            
             const enrollment = await Enrollment.findOne({
                 course: quiz.course,
                 student: req.user._id
@@ -671,7 +673,6 @@ const getQuizStats = async (req, res) => {
             .then((list) => list.filter((a) => a.student));
 
         // 2. Lấy danh sách TẤT CẢ học sinh đã ghi danh vào khóa học này
-        const Enrollment = require('../models/Enrollment'); // Thay đường dẫn bằng model của bạn
         const enrolledStudents = await Enrollment.find({ course: quiz.course })
             .populate('student', 'name email')
             .lean();
@@ -727,7 +728,6 @@ const getQuizStats = async (req, res) => {
 module.exports = {
     createQuiz,
     getCourseQuizzes,
-    getPracticeList,
     getQuizById,
     updateQuiz,
     publishQuiz,

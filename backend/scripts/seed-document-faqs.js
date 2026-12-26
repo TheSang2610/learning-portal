@@ -21,7 +21,7 @@ const MAC_DINH = [
     ],
     [
         'Tôi có thể đăng những loại file nào?',
-        'Hệ thống nhận file PDF, DOC và DOCX. Mỗi bài đăng được tối đa 5 file (ví dụ chương 1 đến chương 5), mỗi file tối đa 20MB. Khi đăng, bạn chọn từ 1 đến 5 môn học và có thể chọn trường đại học của mình.',
+        'Hệ thống nhận file PDF, DOC và DOCX. Mỗi bài đăng đính kèm một file, tối đa 4MB. Khi đăng, bạn chọn từ 1 đến 5 môn học và có thể chọn trường đại học của mình.',
     ],
     [
         'Tài liệu có được kiểm duyệt không?',

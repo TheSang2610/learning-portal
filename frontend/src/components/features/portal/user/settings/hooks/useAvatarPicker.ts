@@ -26,7 +26,7 @@ export function useAvatarPicker(initialAvatar: string) {
   }, [preview]);
 
   // Kiem ngay tren trinh duyet bang dung mot bo luat voi may chu, de nguoi
-  // dung biet lien thay vi cho tai het 5MB roi moi bi tu choi.
+  // dung biet lien thay vi cho tai het ca anh roi moi bi tu choi.
   const pickImage = (f: File | null) => {
     setImageError("");
     setPickedImage(null);

@@ -12,8 +12,6 @@ const {
     getCourseById,
     getCourseBySlug,
     updateCourse,
-    publishCourse, 
-    deleteCourse,
     enrollInCourse,
     getHomeSections,
     // 🎯 THÊM: Import 3 hàm xử lý hiển thị danh sách cho Admin
@@ -82,21 +80,12 @@ router.route('/')
 
 
 /* ==========================================================================
-   3. ROUTE ĐIỀU KHIỂN ĐỘNG CỦA QUẢN TRỊ (ADMIN MANAGEMENT ROUTES)
-   ========================================================================== */
-
-// BỔ SUNG ROUTE PHÂN QUYỀN XUẤT BẢN CHO ADMIN 
-router.put('/:id/publish', protect, publishCourse);
-
-
-/* ==========================================================================
-   4. ROUTE ĐỘNG THAM SỐ ID (DYNAMIC ID ROUTES)
+   3. ROUTE ĐỘNG THAM SỐ ID (DYNAMIC ID ROUTES)
    ========================================================================== */
 
 router.route('/:id')
     .get(optionalUser, getCourseById)                                                                                             
-    .put(protect, instructor, uploadCloud.single('thumbnail'), updateCourse)
-    .delete(protect, instructor, deleteCourse);     
+    .put(protect, instructor, uploadCloud.single('thumbnail'), updateCourse);
 
 // Đăng ký học
 router.post('/:id/enroll', protect, enrollInCourse);

@@ -4,6 +4,7 @@ import { ADMIN_ORDERS as C } from "@/src/constants/admin/orders-page";
 
 import { useAdminOrders } from "./hooks/useAdminOrders";
 import OrderRow from "./parts/OrderRow";
+import UnmatchedCredits from "./parts/UnmatchedCredits";
 import styles from "./AdminOrders.module.scss";
 
 /** Trang /admin/orders - doi chieu sao ke va xac nhan don hang. */
@@ -20,15 +21,9 @@ export default function AdminOrders() {
         {item.pending > 0 && (
           <span className={styles.label}>{C.pendingBadge(item.pending)}</span>
         )}
-        {item.reported > 0 && (
-          // Dem rieng so don DA CO NGUOI BAO da chuyen khoan.
-          //
-          // "Dang cho" gom ca don vua mo ra roi bo do - khong co gi de lam voi
-          // chung. Con day la nhung nguoi that su dang ngoi doi, va la viec
-          // phai mo sao ke ra doi chieu ngay.
-          <span className={styles.label2}>{C.reportedBadge(item.reported)}</span>
-        )}
       </div>
+
+      {item.unmatched.length > 0 && <UnmatchedCredits items={item.unmatched} />}
 
       <div className={styles.row2}>
         <div className={styles.row3}>

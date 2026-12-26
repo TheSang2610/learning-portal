@@ -23,12 +23,11 @@
     { "name": "Hỏi đáp", "description": "Câu hỏi thường gặp" },
     { "name": "Tài liệu", "description": "Tài liệu do người dùng chia sẻ" },
     { "name": "Bài viết", "description": "Blog" },
-    { "name": "Băng quảng cáo", "description": "Băng hiển thị do admin đặt" },
     { "name": "Quản trị", "description": "Toàn bộ nhóm này chỉ Admin gọi được" }
   ],
   "components": {
     "securitySchemes": {
-      "cookiePhien": {
+      "sessionCookie": {
         "type": "apiKey",
         "in": "cookie",
         "name": "token",
@@ -162,6 +161,11 @@
             "description": "So giay da xem",
             "example": 340
           },
+          "videoWatched": {
+            "type": "boolean",
+            "description": "Da xem het video, dieu kien mo bai trac nghiem",
+            "example": true
+          },
           "completedAt": { "type": "string", "format": "date-time" }
         }
       },
@@ -221,7 +225,7 @@
           "amount": { "type": "number", "example": 799000 },
           "status": {
             "type": "string",
-            "enum": ["pending", "paid", "cancelled", "rejected"]
+            "enum": ["pending", "paid", "cancelled", "expired"]
           },
           "createdAt": { "type": "string", "format": "date-time" }
         }
@@ -332,16 +336,6 @@
           "order": { "type": "integer" }
         }
       },
-      "BangQuangCao": {
-        "type": "object",
-        "properties": {
-          "_id": { "type": "string", "example": "66f1a2b3c4d5e6f7a8b9c0d1" },
-          "title": { "type": "string" },
-          "image": { "type": "string" },
-          "link": { "type": "string" },
-          "isActive": { "type": "boolean" }
-        }
-      },
       "TaiLieu": {
         "type": "object",
         "properties": {
@@ -372,20 +366,10 @@
           "isPublished": { "type": "boolean" },
           "createdAt": { "type": "string", "format": "date-time" }
         }
-      },
-      "ThanhTich": {
-        "type": "object",
-        "properties": {
-          "_id": { "type": "string", "example": "66f1a2b3c4d5e6f7a8b9c0d1" },
-          "user": { "type": "string", "example": "66f1a2b3c4d5e6f7a8b9c0d1" },
-          "type": { "type": "string", "example": "first-course" },
-          "title": { "type": "string" },
-          "earnedAt": { "type": "string", "format": "date-time" }
-        }
       }
     }
   },
-  "security": [{ "cookiePhien": [] }],
+  "security": [{ "sessionCookie": [] }],
   "paths": {
     "/api/users": {
       "get": {
@@ -421,7 +405,7 @@
       "post": {
         "tags": ["Người dùng"],
         "summary": "Đăng ký tài khoản",
-        "description": "**Quyền:** Công khai\n\nTrả 202 và KHÔNG cấp phiên: máy chủ gửi một email xác minh, tài khoản chỉ hoạt động sau khi bấm liên kết trong thư. Phản hồi giống hệt nhau dù địa chỉ đã có tài khoản hay chưa — cố ý, để endpoint này không trả lời được câu hỏi \"email nào đã đăng ký\". Chỉ khi máy chủ chưa cấu hình hòm thư (MAIL_USER/MAIL_APP_PASSWORD) nó mới quay về hành vi cũ: tạo tài khoản và cấp phiên ngay.",
+        "description": "**Quyền:** Công khai\n\nTrả 201 và cấp phiên ngay. BẮT BUỘC: name, phone, password. Email là TÙY CHỌN — để trống thì bản ghi không có trường đó. Số điện thoại được chuẩn hóa về dạng 0XXXXXXXXX trước khi lưu và trước khi tra cứu, nên mọi cách gõ đều ra một tài khoản. Không còn bước xác minh qua email. Số hoặc địa chỉ đã có tài khoản thì trả 400 — tức là đường này phân biệt được cái nào đã đăng ký, đánh đổi có chủ ý khi bỏ bước mở hòm thư.",
         "requestBody": {
           "required": true,
           "content": {
@@ -430,32 +414,10 @@
                 "type": "object",
                 "properties": {
                   "name": { "type": "string" },
-                  "email": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "email": { "type": "string?" },
                   "password": { "type": "string" }
                 }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": { "description": "Thành công" },
-          "201": { "description": "Thành công" }
-        },
-        "security": []
-      }
-    },
-    "/api/users/verify-email": {
-      "post": {
-        "tags": ["Người dùng"],
-        "summary": "Kích hoạt tài khoản bằng token trong email",
-        "description": "**Quyền:** Công khai\n\nToken là 32 byte ngẫu nhiên, cơ sở dữ liệu chỉ giữ bản băm SHA-256 của nó. Hạn 24 giờ và chỉ dùng được một lần. Đúng token thì đánh dấu đã xác minh rồi cấp phiên luôn.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": { "token": { "type": "string" } }
               }
             }
           }
@@ -485,7 +447,7 @@
       "post": {
         "tags": ["Người dùng"],
         "summary": "Đăng nhập",
-        "description": "**Quyền:** Công khai\n\nĐặt token vào cookie httpOnly. Trình duyệt tự gửi kèm ở các lần gọi sau, JavaScript không đọc được. Có giới hạn số lần thử. Tài khoản đăng ký bằng mật khẩu mà chưa bấm liên kết xác minh sẽ nhận 403 kèm cờ canXacMinh.",
+        "description": "**Quyền:** Công khai\n\nĐặt token vào cookie httpOnly. Trình duyệt tự gửi kèm ở các lần gọi sau, JavaScript không đọc được. Có giới hạn số lần thử.",
         "requestBody": {
           "required": true,
           "content": {
@@ -696,38 +658,6 @@
           "200": { "description": "Thành công" },
           "401": {
             "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      }
-    },
-    "/api/users/instructors": {
-      "get": {
-        "tags": ["Người dùng"],
-        "summary": "Danh sách giảng viên theo đơn vị",
-        "description": "**Quyền:** Chỉ Admin",
-        "responses": {
-          "200": {
-            "description": "Thành công",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": { "$ref": "#/components/schemas/NguoiDung" }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "403": {
-            "description": "Đăng nhập rồi nhưng không đủ quyền",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
             }
@@ -1002,36 +932,6 @@
         }
       }
     },
-    "/api/providers/slug/{slug}": {
-      "get": {
-        "tags": ["Đơn vị đào tạo"],
-        "summary": "Chi tiết đơn vị theo slug",
-        "description": "**Quyền:** Công khai",
-        "parameters": [
-          {
-            "name": "slug",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "string" }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Thành công",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/DonVi" } }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        },
-        "security": []
-      }
-    },
     "/api/providers/{id}": {
       "put": {
         "tags": ["Đơn vị đào tạo"],
@@ -1285,35 +1185,6 @@
             }
           }
         }
-      },
-      "delete": {
-        "tags": ["Khóa học"],
-        "summary": "Xóa khóa học",
-        "description": "**Quyền:** Giảng viên hoặc Admin",
-        "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
-        ],
-        "responses": {
-          "200": { "description": "Thành công" },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "403": {
-            "description": "Đăng nhập rồi nhưng không đủ quyền",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
       }
     },
     "/api/courses/home-sections": {
@@ -1350,97 +1221,6 @@
           },
           "403": {
             "description": "Đăng nhập rồi nhưng không đủ quyền",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      }
-    },
-    "/api/courses/{id}/publish": {
-      "put": {
-        "tags": ["Khóa học"],
-        "summary": "Xuất bản / gỡ xuất bản khóa học",
-        "description": "**Quyền:** Chỉ Admin\n\nRoute chỉ gắn protect, nhưng controller tự chặn: tài khoản không phải admin nhận 403.",
-        "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": { "isPublished": { "type": "boolean" } }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": { "description": "Thành công" },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "403": {
-            "description": "Đăng nhập rồi nhưng không đủ quyền",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      }
-    },
-    "/api/courses/{id}/tags": {
-      "patch": {
-        "tags": ["Khóa học"],
-        "summary": "Gắn thẻ cho khóa học",
-        "description": "**Quyền:** Chỉ Admin",
-        "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "tags": { "type": "array", "items": { "type": "string" } }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Thành công",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/KhoaHoc" } }
-            }
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "403": {
-            "description": "Đăng nhập rồi nhưng không đủ quyền",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
             }
@@ -1643,47 +1423,6 @@
         }
       }
     },
-    "/api/lessons/course/{courseSlug}/lesson/{lessonSlug}": {
-      "get": {
-        "tags": ["Bài học"],
-        "summary": "Bài học theo slug khóa và slug bài",
-        "description": "**Quyền:** Cần đăng nhập",
-        "parameters": [
-          {
-            "name": "courseSlug",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "string" }
-          },
-          {
-            "name": "lessonSlug",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "string" }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Thành công",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/BaiHoc" } }
-            }
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      }
-    },
     "/api/lessons": {
       "post": {
         "tags": ["Bài học"],
@@ -1873,36 +1612,6 @@
         }
       }
     },
-    "/api/enrollments/{courseId}/students": {
-      "get": {
-        "tags": ["Ghi danh & tiến độ"],
-        "summary": "Danh sách học viên của khóa",
-        "description": "**Quyền:** Cần đăng nhập\n\nController tự kiểm người gọi có phải giảng viên của chính khóa đó không.",
-        "parameters": [
-          {
-            "name": "courseId",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "string" }
-          }
-        ],
-        "responses": {
-          "200": { "description": "Thành công" },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      }
-    },
     "/api/enrollments/{courseId}/start-lesson": {
       "put": {
         "tags": ["Ghi danh & tiến độ"],
@@ -1992,7 +1701,7 @@
       "put": {
         "tags": ["Ghi danh & tiến độ"],
         "summary": "Đánh dấu hoàn thành bài học",
-        "description": "**Quyền:** Cần đăng nhập",
+        "description": "**Quyền:** Cần đăng nhập\n\nGọi khi video chạy hết: bật videoWatched để mở bài trắc nghiệm của bài. Bài có trắc nghiệm chỉ thành completed khi đã đạt.",
         "parameters": [
           {
             "name": "courseId",
@@ -2059,36 +1768,6 @@
         }
       }
     },
-    "/api/enrollments/{courseId}/drop": {
-      "put": {
-        "tags": ["Ghi danh & tiến độ"],
-        "summary": "Bỏ khóa học",
-        "description": "**Quyền:** Cần đăng nhập",
-        "parameters": [
-          {
-            "name": "courseId",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "string" }
-          }
-        ],
-        "responses": {
-          "200": { "description": "Thành công" },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      }
-    },
     "/api/orders/my": {
       "get": {
         "tags": ["Đơn hàng"],
@@ -2119,14 +1798,17 @@
       "post": {
         "tags": ["Đơn hàng"],
         "summary": "Tạo đơn mua khóa học",
-        "description": "**Quyền:** Cần đăng nhập\n\nTrả về mã đơn để dựng mã QR chuyển khoản. Đơn ở trạng thái pending cho tới khi admin xác nhận.",
+        "description": "**Quyền:** Cần đăng nhập\n\nTrả về mã đơn để dựng mã QR chuyển khoản. Đơn ở trạng thái pending cho tới khi ngân hàng báo tiền về (webhook) hoặc admin xác nhận. Mã giảm 100% thì đơn 0đ được mở ngay.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": { "courseId": { "type": "string" } }
+                "properties": {
+                  "courseId": { "type": "string" },
+                  "maGiamGia": { "type": "string" }
+                }
               }
             }
           }
@@ -2223,11 +1905,115 @@
         }
       }
     },
+    "/api/video/{lessonId}/master.m3u8": {
+      "get": {
+        "tags": ["Bài học"],
+        "summary": "Phát video bài giảng kho kín qua máy chủ (HLS)",
+        "description": "**Quyền:** Công khai\n\nCần vé ?t= (gắn với người xem, hết hạn sau 2 giờ) VÀ cookie đăng nhập của đúng người đó. Danh sách con đi qua /p.m3u8; từng đoạn video tải thẳng từ Cloudinary bằng link ký sẵn.",
+        "parameters": [
+          {
+            "name": "lessonId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Thành công" },
+          "404": {
+            "description": "Không tìm thấy",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/quizzes/{id}/reset-mine": {
+      "put": {
+        "tags": ["Trắc nghiệm"],
+        "summary": "Tự đặt lại bài làm của mình để làm lại",
+        "description": "**Quyền:** Cần đăng nhập\n\nNgười đang có quyền học khóa. Lượt cũ đổi sang reset (không tính lượt) nhưng vẫn nằm trong lịch sử.",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Thành công" },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/ngan-hang/webhook": {
+      "post": {
+        "tags": ["Đơn hàng"],
+        "summary": "Webhook báo có ngân hàng (SePay hoặc Casso), tự mở khóa đơn khi tiền về",
+        "description": "**Quyền:** Công khai\n\nKhông đăng nhập; xác thực bằng khóa bí mật: SePay gửi Authorization: Apikey <khóa>, Casso gửi secure-token: <khóa>. Đường cũ /api/coin/webhook/ngan-hang vẫn nhận.",
+        "responses": {
+          "200": { "description": "Thành công" },
+          "201": { "description": "Thành công" }
+        },
+        "security": []
+      }
+    },
+    "/api/ngan-hang/quan-tri/bao-co": {
+      "get": {
+        "tags": ["Quản trị"],
+        "summary": "Nhật ký báo có ngân hàng",
+        "description": "**Quyền:** Chỉ Admin",
+        "parameters": [
+          {
+            "name": "xuLy",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Thành công" },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          },
+          "403": {
+            "description": "Đăng nhập rồi nhưng không đủ quyền",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          }
+        }
+      }
+    },
     "/api/quizzes/course/{courseId}": {
       "get": {
         "tags": ["Trắc nghiệm"],
         "summary": "Các bài trắc nghiệm của khóa",
-        "description": "**Quyền:** Cần đăng nhập",
+        "description": "**Quyền:** Cần đăng nhập\n\nHọc viên nhận bản tóm tắt, không kèm questions.",
         "parameters": [
           {
             "name": "courseId",
@@ -2267,7 +2053,7 @@
       "get": {
         "tags": ["Trắc nghiệm"],
         "summary": "Chi tiết bài trắc nghiệm",
-        "description": "**Quyền:** Cần đăng nhập",
+        "description": "**Quyền:** Cần đăng nhập\n\nĐã ghi danh mà chưa xem hết video của bài học thì trả 403. Bài không có video hoặc dùng Vimeo thì mở ngay.",
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
@@ -2372,7 +2158,7 @@
       "post": {
         "tags": ["Trắc nghiệm"],
         "summary": "Nộp bài",
-        "description": "**Quyền:** Cần đăng nhập\n\nChấm ngay ở máy chủ; passed = score >= passingScore.",
+        "description": "**Quyền:** Cần đăng nhập\n\nChấm ngay ở máy chủ; passed = score >= passingScore. Chưa xem hết video thì trả 403 như khi lấy đề.",
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
@@ -2715,50 +2501,6 @@
         "security": []
       }
     },
-    "/api/certificates/achievements/user/{userId}": {
-      "get": {
-        "tags": ["Chứng nhận"],
-        "summary": "Thành tích công khai của một người",
-        "description": "**Quyền:** Công khai",
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "string" }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Thành công",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": { "$ref": "#/components/schemas/ThanhTich" }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        },
-        "security": []
-      }
-    },
-    "/api/certificates/achievements/leaderboard": {
-      "get": {
-        "tags": ["Chứng nhận"],
-        "summary": "Bảng xếp hạng thành tích",
-        "description": "**Quyền:** Công khai",
-        "responses": { "200": { "description": "Thành công" } },
-        "security": []
-      }
-    },
     "/api/certificates/my-certificates": {
       "get": {
         "tags": ["Chứng nhận"],
@@ -2772,32 +2514,6 @@
                 "schema": {
                   "type": "array",
                   "items": { "$ref": "#/components/schemas/ChungNhan" }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      }
-    },
-    "/api/certificates/achievements/my-achievements": {
-      "get": {
-        "tags": ["Chứng nhận"],
-        "summary": "Thành tích của tôi",
-        "description": "**Quyền:** Cần đăng nhập",
-        "responses": {
-          "200": {
-            "description": "Thành công",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": { "$ref": "#/components/schemas/ThanhTich" }
                 }
               }
             }
@@ -3346,129 +3062,6 @@
         }
       }
     },
-    "/api/banners": {
-      "get": {
-        "tags": ["Băng quảng cáo"],
-        "summary": "Danh sách băng quảng cáo",
-        "description": "**Quyền:** Công khai",
-        "responses": {
-          "200": {
-            "description": "Thành công",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": { "$ref": "#/components/schemas/BangQuangCao" }
-                }
-              }
-            }
-          }
-        },
-        "security": []
-      },
-      "post": {
-        "tags": ["Băng quảng cáo"],
-        "summary": "Tạo băng",
-        "description": "**Quyền:** Chỉ Admin",
-        "responses": {
-          "200": {
-            "description": "Thành công",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/BangQuangCao" }
-              }
-            }
-          },
-          "201": {
-            "description": "Thành công",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/BangQuangCao" }
-              }
-            }
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "403": {
-            "description": "Đăng nhập rồi nhưng không đủ quyền",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      }
-    },
-    "/api/banners/{id}": {
-      "put": {
-        "tags": ["Băng quảng cáo"],
-        "summary": "Sửa băng",
-        "description": "**Quyền:** Chỉ Admin",
-        "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
-        ],
-        "responses": {
-          "200": {
-            "description": "Thành công",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/BangQuangCao" }
-              }
-            }
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "403": {
-            "description": "Đăng nhập rồi nhưng không đủ quyền",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": ["Băng quảng cáo"],
-        "summary": "Xóa băng",
-        "description": "**Quyền:** Chỉ Admin",
-        "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
-        ],
-        "responses": {
-          "200": { "description": "Thành công" },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "403": {
-            "description": "Đăng nhập rồi nhưng không đủ quyền",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      }
-    },
     "/api/documents": {
       "get": {
         "tags": ["Tài liệu"],
@@ -3506,7 +3099,7 @@
       "post": {
         "tags": ["Tài liệu"],
         "summary": "Đăng tài liệu",
-        "description": "**Quyền:** Cần đăng nhập\n\nHọc viên cũng đăng được, không riêng giảng viên.",
+        "description": "**Quyền:** Cần đăng nhập\n\nHọc viên cũng đăng được, không riêng giảng viên. Mỗi tài liệu chỉ đính kèm MỘT file (trường \"files\", PDF/DOC/DOCX, tối đa 4MB); gửi 2 file trở lên trả 400. Tài liệu cũ có nhiều file vẫn giữ nguyên.",
         "requestBody": {
           "required": true,
           "content": {
@@ -3595,31 +3188,183 @@
       "post": {
         "tags": ["Tài liệu"],
         "summary": "Đếm một lượt tải",
-        "description": "**Quyền:** Công khai",
+        "description": "**Quyền:** Cần đăng nhập\n\nBắt buộc đăng nhập: khách chỉ xem trước, GET /api/documents/:id/file?tai=1 của khách trả 401.",
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
         "responses": {
           "200": { "description": "Thành công" },
           "201": { "description": "Thành công" },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          },
           "404": {
             "description": "Không tìm thấy",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
             }
           }
-        },
+        }
+      }
+    },
+    "/api/documents/nganh": {
+      "get": {
+        "tags": ["Tài liệu"],
+        "summary": "Ngành của một trường",
+        "description": "**Quyền:** Công khai\n\n?truong=<khóa trường>; không gửi thì trả mọi ngành. Mỗi ngành kèm monHoc (khóa môn) và soTaiLieu.",
+        "parameters": [
+          {
+            "name": "truong",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": { "200": { "description": "Thành công" } },
         "security": []
+      },
+      "post": {
+        "tags": ["Tài liệu"],
+        "summary": "Thêm ngành cho một trường",
+        "description": "**Quyền:** Chỉ Admin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ten": { "type": "string" },
+                  "truong": { "type": "string" },
+                  "monHoc": { "type": "array", "items": { "type": "string" } },
+                  "thuTu": { "type": "integer" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Thành công" },
+          "201": { "description": "Thành công" },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          },
+          "403": {
+            "description": "Đăng nhập rồi nhưng không đủ quyền",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/nganh/{id}": {
+      "put": {
+        "tags": ["Tài liệu"],
+        "summary": "Sửa ngành (tên, môn, thứ tự)",
+        "description": "**Quyền:** Chỉ Admin",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ten": { "type": "string" },
+                  "monHoc": { "type": "array", "items": { "type": "string" } },
+                  "thuTu": { "type": "integer" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Thành công" },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          },
+          "403": {
+            "description": "Đăng nhập rồi nhưng không đủ quyền",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Tài liệu"],
+        "summary": "Xóa ngành",
+        "description": "**Quyền:** Chỉ Admin\n\nTài liệu của ngành giữ nguyên, chỉ bỏ gắn ngành.",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Thành công" },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          },
+          "403": {
+            "description": "Đăng nhập rồi nhưng không đủ quyền",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          }
+        }
       }
     },
     "/api/posts": {
       "get": {
         "tags": ["Bài viết"],
         "summary": "Danh sách bài viết",
-        "description": "**Quyền:** Công khai",
+        "description": "**Quyền:** Công khai\n\n`sort=views`: nhiều lượt xem nhất trước. Bỏ trống: mới nhất trước.",
         "parameters": [
           {
             "name": "topic",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "sort",
             "in": "query",
             "required": false,
             "schema": { "type": "string" }
@@ -3689,6 +3434,23 @@
         "tags": ["Bài viết"],
         "summary": "Danh sách chủ đề",
         "description": "**Quyền:** Công khai",
+        "responses": { "200": { "description": "Thành công" } },
+        "security": []
+      }
+    },
+    "/api/posts/tags": {
+      "get": {
+        "tags": ["Bài viết"],
+        "summary": "Thẻ dùng nhiều nhất",
+        "description": "**Quyền:** Công khai\n\nTrả về `[{ tag, count }]` của bài đã đăng, nhiều bài nhất trước. `limit` mặc định 10, tối đa 30.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
         "responses": { "200": { "description": "Thành công" } },
         "security": []
       }
@@ -3850,11 +3612,170 @@
         }
       }
     },
+    "/api/tro-ly/hoi": {
+      "post": {
+        "tags": ["Trợ giảng AI"],
+        "summary": "Hoi tro giang AI ve bai hoc",
+        "description": "**Quyền:** Cần đăng nhập\n\n403 nếu chưa ghi danh khóa. 429 khi vượt hạn mức 20 câu/giờ hoặc 100 câu/ngày. 503 khi máy chủ chưa cắm khóa API.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "courseId": { "type": "string" },
+                  "lessonId": { "type": "string" },
+                  "cauHoi": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/[object Object]" }
+              }
+            }
+          },
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/[object Object]" }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/tro-ly/lich-su": {
+      "get": {
+        "tags": ["Trợ giảng AI"],
+        "summary": "Doc doan tro chuyen cua chinh minh",
+        "description": "**Quyền:** Cần đăng nhập",
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "lessonId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Thành công" },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Trợ giảng AI"],
+        "summary": "Xoa doan tro chuyen",
+        "description": "**Quyền:** Cần đăng nhập",
+        "parameters": [
+          {
+            "name": "courseId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "lessonId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Thành công" },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/dashboard/statistics": {
       "get": {
         "tags": ["Quản trị"],
         "summary": "Số liệu tổng quan",
         "description": "**Quyền:** Chỉ Admin",
+        "responses": {
+          "200": { "description": "Thành công" },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          },
+          "403": {
+            "description": "Đăng nhập rồi nhưng không đủ quyền",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/hoat-dong-moi": {
+      "get": {
+        "tags": ["Quản trị"],
+        "summary": "Chuông hoạt động quản trị",
+        "description": "**Quyền:** Chỉ Admin\n\nTrả về `{ tong, muc: { documents|posts|courses|enrollments|orders|reviews|users: { moi, ganDay } } }`. `moi`: số bản ghi tạo sau lần cuối admin mở mục (chưa mở lần nào thì tính 7 ngày). `ganDay`: 10 bản ghi gần nhất, không phụ thuộc mốc đã xem; mỗi dòng `{ _id, luc, ai, tieuDe, moTa, anh, moi, cuaBan }` với `anh` là avatar người làm (rỗng nếu không có), `moi` (tạo sau mốc) và `cuaBan` (do chính admin đang xem làm). `tong` = tổng `moi`.",
+        "responses": {
+          "200": { "description": "Thành công" },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          },
+          "403": {
+            "description": "Đăng nhập rồi nhưng không đủ quyền",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/hoat-dong-moi/da-xem": {
+      "put": {
+        "tags": ["Quản trị"],
+        "summary": "Đánh dấu đã xem chuông quản trị",
+        "description": "**Quyền:** Chỉ Admin\n\n`muc`: một khóa mục (vd `orders`) hoặc `tat-ca`. Trả `{ daXem: [khóa...] }`; khóa lạ trả 400. Chỉ đặt lại mốc đếm, danh sách gần đây vẫn giữ.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "muc": { "type": "string" } }
+              }
+            }
+          }
+        },
         "responses": {
           "200": { "description": "Thành công" },
           "401": {
@@ -3966,42 +3887,6 @@
       }
     },
     "/api/admin/users/{id}": {
-      "get": {
-        "tags": ["Quản trị"],
-        "summary": "Chi tiết người dùng",
-        "description": "**Quyền:** Chỉ Admin",
-        "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
-        ],
-        "responses": {
-          "200": {
-            "description": "Thành công",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/NguoiDung" }
-              }
-            }
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "403": {
-            "description": "Đăng nhập rồi nhưng không đủ quyền",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      },
       "put": {
         "tags": ["Quản trị"],
         "summary": "Sửa người dùng",
@@ -4148,48 +4033,25 @@
         }
       }
     },
-    "/api/admin/courses/{id}": {
-      "get": {
+    "/api/admin/courses/{id}/publish": {
+      "put": {
         "tags": ["Quản trị"],
-        "summary": "Chi tiết khóa học",
+        "summary": "Xuất bản khóa học",
         "description": "**Quyền:** Chỉ Admin",
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
-        "responses": {
-          "200": {
-            "description": "Thành công",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/KhoaHoc" } }
-            }
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "403": {
-            "description": "Đăng nhập rồi nhưng không đủ quyền",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "isPublished": { "type": "boolean" } }
+              }
             }
           }
-        }
-      },
-      "delete": {
-        "tags": ["Quản trị"],
-        "summary": "Xóa khóa học",
-        "description": "**Quyền:** Chỉ Admin",
-        "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
-        ],
+        },
         "responses": {
           "200": { "description": "Thành công" },
           "401": {
@@ -4213,25 +4075,14 @@
         }
       }
     },
-    "/api/admin/courses/{id}/publish": {
-      "put": {
+    "/api/admin/courses/{id}": {
+      "delete": {
         "tags": ["Quản trị"],
-        "summary": "Xuất bản khóa học",
-        "description": "**Quyền:** Chỉ Admin",
+        "summary": "Xóa khóa học",
+        "description": "**Quyền:** Chỉ Admin\n\nKhóa đã có người học hoặc người mua thì trả 409, hãy gỡ xuất bản thay vì xóa.",
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": { "isPublished": { "type": "boolean" } }
-              }
-            }
-          }
-        },
         "responses": {
           "200": { "description": "Thành công" },
           "401": {
@@ -4287,42 +4138,6 @@
         }
       }
     },
-    "/api/admin/enrollments/{id}": {
-      "get": {
-        "tags": ["Quản trị"],
-        "summary": "Chi tiết ghi danh",
-        "description": "**Quyền:** Chỉ Admin",
-        "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
-        ],
-        "responses": {
-          "200": {
-            "description": "Thành công",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/GhiDanh" } }
-            }
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "403": {
-            "description": "Đăng nhập rồi nhưng không đủ quyền",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/enrollments/{id}/status": {
       "put": {
         "tags": ["Quản trị"],
@@ -4365,6 +4180,43 @@
         }
       }
     },
+    "/api/admin/enrollments/tang-khoa": {
+      "post": {
+        "tags": ["Quản trị"],
+        "summary": "Tặng khóa học cho học viên",
+        "description": "**Quyền:** Chỉ Admin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": { "type": "string" },
+                  "courseId": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Thành công" },
+          "201": { "description": "Thành công" },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          },
+          "403": {
+            "description": "Đăng nhập rồi nhưng không đủ quyền",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/certificates": {
       "get": {
         "tags": ["Quản trị"],
@@ -4397,116 +4249,10 @@
         }
       }
     },
-    "/api/admin/certificates/{verificationCode}/verify": {
-      "get": {
-        "tags": ["Quản trị"],
-        "summary": "Tra cứu chứng nhận",
-        "description": "**Quyền:** Chỉ Admin",
-        "parameters": [
-          {
-            "name": "verificationCode",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "string" }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Thành công",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ChungNhan" }
-              }
-            }
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "403": {
-            "description": "Đăng nhập rồi nhưng không đủ quyền",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/certificates/{id}/revoke": {
       "put": {
         "tags": ["Quản trị"],
         "summary": "Thu hồi chứng nhận",
-        "description": "**Quyền:** Chỉ Admin",
-        "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
-        ],
-        "responses": {
-          "200": { "description": "Thành công" },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "403": {
-            "description": "Đăng nhập rồi nhưng không đủ quyền",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/reviews": {
-      "get": {
-        "tags": ["Quản trị"],
-        "summary": "Danh sách đánh giá",
-        "description": "**Quyền:** Chỉ Admin",
-        "responses": {
-          "200": {
-            "description": "Thành công",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": { "$ref": "#/components/schemas/DanhGia" }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "403": {
-            "description": "Đăng nhập rồi nhưng không đủ quyền",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/reviews/{id}": {
-      "delete": {
-        "tags": ["Quản trị"],
-        "summary": "Xóa đánh giá",
         "description": "**Quyền:** Chỉ Admin",
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
@@ -4567,47 +4313,6 @@
           },
           "403": {
             "description": "Đăng nhập rồi nhưng không đủ quyền",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/orders/{code}": {
-      "get": {
-        "tags": ["Quản trị"],
-        "summary": "Chi tiết đơn hàng",
-        "description": "**Quyền:** Chỉ Admin",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "string" }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Thành công",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/DonHang" } }
-            }
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên đã hết hạn",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "403": {
-            "description": "Đăng nhập rồi nhưng không đủ quyền",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
-            }
-          },
-          "404": {
-            "description": "Không tìm thấy",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Loi" } }
             }

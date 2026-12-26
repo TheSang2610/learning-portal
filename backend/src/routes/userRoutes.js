@@ -13,8 +13,7 @@ const {
     googleLogin,
     updateUserProfile,
     uploadAvatar,
-    deactivateMyAccount,
-    getInstructorsByProvider
+    deactivateMyAccount
 } = require('../controllers/userController');
 // Hai duong cu /:id/role va DELETE /:id tung co handler rieng KHONG chan admin
 // tu ha quyen/tu xoa minh va xoa user ma bo lai enrollment mo coi. Dung chung
@@ -24,6 +23,7 @@ const { protect, admin } = require('../middlewares/authMiddleware');
 const { loginRateLimit } = require('../middlewares/loginRateLimit');
 const { limit } = require('../middlewares/rateLimit');
 const { noStore } = require('../middlewares/cacheControl');
+const { MAX_UPLOAD_MB } = require('../utils/uploadCloud');
 
 // Toan bo router nay tra du lieu rieng cua tung nguoi va dat cookie phien -
 // khong mot duong nao trong day duoc phep nam lai trong bo dem cua CDN hay
@@ -41,7 +41,9 @@ router.use(noStore);
 // han muc moi.
 const registerLimit = limit({
     ten: 'dangky',
-    hits: 10,
+    // 60 chu khong 10: ca lop ngoi chung wifi truong ra ngoai bang mot IP, dat 10
+    // thi nguoi thu 11 khong dang ky duoc.
+    hits: 60,
     windowMs: 60 * 60 * 1000, // 1 gio
     thongBao: 'Bạn đã tạo quá nhiều tài khoản từ địa chỉ này. Vui lòng thử lại sau.',
 });
@@ -89,8 +91,6 @@ const {
 
 const { getMyProfile, getMyActivity } = require('../controllers/activityController');
 
-router.get('/instructors', protect, admin, getInstructorsByProvider);
-
 router.route('/').get(protect, admin, getUsers).post(registerLimit, registerUser);
 router.post('/login', loginRateLimit, loginUser);
 
@@ -106,15 +106,13 @@ router.put('/profile', protect, updateUserProfile);
 // ---------------------------------------------------------------------------
 // Anh dai dien tai tu may len
 //
-// Multer rieng, khong dung chung `uploadCloud` o utils: cai do dat tran 100MB
-// cho video bai hoc, qua rong cho mot tam anh dai dien.
+// Multer rieng vi chi nhan anh (`uploadCloud` o utils nhan moi loai file).
 // ---------------------------------------------------------------------------
-const MAX_AVATAR_MB = 5;
 const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 const uploadImage = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: MAX_AVATAR_MB * 1024 * 1024, files: 1 },
+    limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024, files: 1 },
     fileFilter: (req, file, cb) => {
         if (!IMAGE_MIMES.includes(file.mimetype)) {
             return cb(new Error('Chỉ nhận ảnh JPG, PNG, WEBP hoặc GIF'));
@@ -129,7 +127,7 @@ const imageUpload = (req, res, next) => {
     uploadImage.single('avatar')(req, res, (err) => {
         if (!err) return next();
         if (err.code === 'LIMIT_FILE_SIZE') {
-            return res.status(400).json({ message: `Ảnh tối đa ${MAX_AVATAR_MB}MB` });
+            return res.status(400).json({ message: `Ảnh tối đa ${MAX_UPLOAD_MB}MB` });
         }
         return res.status(400).json({ message: err.message || 'Không đọc được ảnh tải lên' });
     });

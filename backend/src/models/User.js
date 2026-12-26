@@ -121,9 +121,10 @@ const userSchema = new mongoose.Schema({
      * Trong CSDL dang co du ba trang thai, va do la ly do truoc day cho nay
      * CO Y khong dat `default`:
      *   undefined  tai khoan tao truoc khi co luong xac minh
-     *   false      dang ky thoi xac minh nhung khong bao gio bam lien ket
-     *   true       da bam lien ket, dang nhap Google, hoac dang ky tu khi bo
-     *              buoc xac minh
+     *   false      dia chi tu nhap, chua chung minh la cua minh
+     *   true       da dang nhap Google hoac nhap dung ma gui ve hom thu - NHUNG
+     *              tai khoan dang ky truoc 26/12/2026 cung mang true ma khong
+     *              chung minh gi, nen dung dua vao truong nay de cap quyen
      *
      * Dat `default: false` o day van nguy hiem y nguyen: Mongoose ap gia tri
      * mac dinh ca luc NAP mot ban ghi cu thieu truong, chu khong chi luc tao

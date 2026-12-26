@@ -50,6 +50,14 @@ test('tang: het cua so thi dem lai tu dau', async () => {
     assert.strictEqual(rec.count, 1, 'qua cua so la mot dot dem hoan toan moi');
 });
 
+test('tang: khong truyen moc thoi gian thi tinh tu bay gio', async () => {
+    // Tro ly AI goi khong truyen moc: truoc day han thanh NaN, nhanh CSDL nem
+    // loi roi lui ve bo nho, va cua so khong bao gio het.
+    _resetForTest();
+    const rec = await increment('a', WINDOW);
+    assert.ok(Math.abs(rec.expiresAt - Date.now() - WINDOW) < 5000);
+});
+
 test('cac khoa khac nhau khong dung vao nhau', async () => {
     _resetForTest();
     await increment('a', WINDOW, T0);

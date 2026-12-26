@@ -7,14 +7,18 @@ export const LEARN = {
   /** Bao lau ghi lai vi tri dang xem mot lan. */
   watchTimeMs: 10000,
 
-  /** Chan tua / tua nhanh khi bai chua hoc xong. */
+  /** Chan tua ca hai chieu / tang toc khi chua xem het video. */
   guard: {
     pollMs: 500,
     // Du rong cho mot nhip hoi bi tre; nut tua 5s/10s van vuot qua.
     slackSec: 2,
+    // Con cach cuoi video chung nay giay thi coi nhu da xem het.
+    endSlackSec: 3,
+    // Cho lenh tua cua trang chay xong (mang cham phai tai lai doan video).
+    settleMs: 5000,
     noticeMs: 3000,
-    seekBlocked: "Bạn chưa xem tới đoạn này - hãy xem hết video, không tua được.",
-    rateBlocked: "Không được tăng tốc độ phát khi chưa học xong bài.",
+    seekBlocked: "Bạn chưa xem hết video nên chưa tua được.",
+    rateBlocked: "Không được tăng tốc độ phát khi chưa xem hết video.",
   },
 
   notFound: {
@@ -46,6 +50,17 @@ export const LEARN = {
     noVideo: "Bài học này chưa được cấu hình liên kết Video bài giảng",
   },
 
+  watch: {
+    label: "Tiến trình xem video",
+    percent: (p: number) => `Đã xem ${p}%`,
+    time: (seen: string, total: string) => `${seen} / ${total}`,
+    hint: "Xem hết video thì mới tua được để xem lại.",
+    doneHint: "Đã xem hết - bạn có thể tua để xem lại.",
+    play: "Phát",
+    pause: "Tạm dừng",
+    fullscreen: "Toàn màn hình",
+  },
+
   video: {
     httpError: (code: number | string) => `Lỗi tải video: ${code}`,
     hlsError: (msg: string) => `Lỗi tải video: ${msg}`,
@@ -61,6 +76,7 @@ export const LEARN = {
     description: "Bài học này nằm trong khung năng lực đào tạo chuẩn hệ thống.",
     markDone: "Đánh dấu đã học xong",
     takeQuiz: (pass: number) => `Làm bài kiểm tra (${pass}% để đạt)`,
+    quizLocked: "Xem hết video để mở bài kiểm tra",
   },
 
   noLesson: "Vui lòng chọn một bài giảng ở menu bên cạnh để bắt đầu học tập.",
@@ -76,5 +92,7 @@ export const LEARN = {
   messages: {
     lessonDone: (title: string) =>
       `Chúc mừng bạn đã hoàn thành phần video bài học: ${title}`,
+    videoNotSaved:
+      "Chưa lưu được là bạn đã xem hết video. Hãy kiểm tra mạng rồi bấm phát lần nữa.",
   },
 } as const;

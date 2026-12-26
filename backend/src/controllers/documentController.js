@@ -1,4 +1,5 @@
 const { Readable } = require('stream');
+const { pipeline } = require('stream/promises');
 const mongoose = require('mongoose');
 const Document = require('../models/Document');
 const getCloudinary = require('../config/cloudinary');
@@ -566,7 +567,7 @@ const downloadName = (doc, file, i, fileCount) => {
 // duoc ten file tu te. Doi lai la bang thong di qua may chu.
 //
 // Chuyen tiep header Range de trinh doc PDF nhay toi trang giua file ma khong
-// phai tai het 5MB truoc - thieu no thi mo tai lieu day trang rat cham.
+// phai tai het ca file truoc - thieu no thi mo tai lieu day trang rat cham.
 const getDocumentFile = async (req, res) => {
     try {
         const doc = await Document.findById(req.params.id)
@@ -644,8 +645,13 @@ const getDocumentFile = async (req, res) => {
         // Rieng tu: file co the bi go xuong, khong de CDN chung giu ban sao.
         res.set('Cache-Control', 'private, max-age=600');
 
-        Readable.fromWeb(top.body).pipe(res);
+        // pipeline chu khong phai .pipe(): kho luu tru ngat giua chung thi .pipe()
+        // de loi roi ra ngoai, khong ai bat - ca may chu tat theo, keo do moi
+        // nguoi dang dung chung.
+        await pipeline(Readable.fromWeb(top.body), res);
     } catch (error) {
+        // Da truyen do dang, hoac nguoi dung dong trang: khong con gui JSON duoc.
+        if (res.headersSent || res.destroyed) return;
         res.status(500).json({ message: error.message });
     }
 };

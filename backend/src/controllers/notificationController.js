@@ -156,74 +156,8 @@ const markAllAsRead = async (req, res) => {
     }
 };
 
-/**
- * Gui mot thong bao he thong cho NHIEU nguoi cung luc.
- *
- * @route   POST /api/thong-bao/quan-tri/gui
- * @access  admin
- *
- * VIET THEO LO chu khong mot lenh insertMany duy nhat: he thong vai nghin
- * nguoi thi mot lenh chen vai nghin tai lieu se giu ket noi rat lau va an het
- * bo nho cua ham serverless. Chia lo thi moi lenh nho, va hong giua chung thi
- * nhung lo truoc VAN da gui - nguoi dung nhan duoc thong bao, chi la thieu mot
- * phan, con hon khong ai nhan duoc gi.
- *
- * KHONG gui cho admin: thong bao he thong la thu quan tri viet ra, gui nguoc
- * lai cho chinh ho chi lam day chuong cua ho moi lan thong bao.
- */
-const sendSystemNotification = async (req, res) => {
-    try {
-        const title = String(req.body?.tieuDe || '').trim();
-        if (!title) {
-            return res.status(400).json({ message: 'Bạn chưa nhập tiêu đề.' });
-        }
-
-        const outcome = buildNotification('he_thong', {
-            tieuDe: title,
-            noiDung: req.body?.noiDung,
-            duongDan: req.body?.duongDan,
-        });
-
-        if (!outcome.ok) {
-            return res.status(400).json({ message: outcome.loi });
-        }
-
-        // Loc theo vai tro. Rong = moi hoc vien va giang vien.
-        const role = req.body?.vaiTro;
-        const query = ['student', 'instructor'].includes(role)
-            ? { role: role }
-            : { role: { $ne: 'admin' } };
-
-        const recipient = await User.find(query).select('_id').lean();
-
-        if (recipient.length === 0) {
-            return res.status(200).json({ daGui: 0 });
-        }
-
-        const HAS_LEAK = 500;
-        let sent = 0;
-
-        for (let i = 0; i < recipient.length; i += HAS_LEAK) {
-            const lo = recipient.slice(i, i + HAS_LEAK).map((n) => ({
-                user: n._id,
-                ...outcome.thongBao,
-            }));
-
-            // ordered: false - mot ban ghi hong khong duoc lam dung ca lo.
-            const write = await Notification.insertMany(lo, { ordered: false });
-            sent += write.length;
-        }
-
-        res.status(201).json({ daGui: sent });
-    } catch (error) {
-        console.error('[thong-bao]', error.message);
-        res.status(500).json({ message: 'Không gửi được thông báo.' });
-    }
-};
-
 module.exports = {
     sendNotification,
-    sendSystemNotification,
     getNotifications,
     countUnread,
     markAsRead,

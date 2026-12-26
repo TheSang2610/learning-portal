@@ -15,7 +15,7 @@ export const ADMIN_COURSE_CREATE = {
     previewAlt: "Preview",
     empty: "Chưa có ảnh",
     pick: "Chọn tệp ảnh từ máy tính",
-    hint: "Chấp nhận định dạng định dạng JPG, PNG, WEBP. Tối đa 5MB.",
+    hint: "Chấp nhận định dạng JPG, PNG, WEBP. Tối đa 4MB.",
   },
   courseTitle: {
     label: "Tiêu đề khóa học",

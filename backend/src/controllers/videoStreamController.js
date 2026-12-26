@@ -6,12 +6,12 @@ const { playbackUrl } = require('../utils/privateVideo');
 const { verifyStreamToken, isAllowedUpstream, rewritePlaylist } = require('../utils/videoStream');
 
 /**
- * GET /api/video/:lessonId/master.m3u8 | p.m3u8 | s  - xem utils/videoStream.js.
+ * GET /api/video/:lessonId/master.m3u8 | p.m3u8  - xem utils/videoStream.js.
  *
  * Moi request kiem HAI thu: ve `t` con han va dung bai, VA cookie dang nhap la
- * cua dung nguoi trong ve. Chi doc JWT trong cookie, khong tra CSDL: mot video
- * 30 phut co ~180 doan, tra CSDL moi doan la ton vo ich; ve het han sau 2 gio
- * nen tai khoan bi khoa giua chung cung chi xem them toi da chung do.
+ * cua dung nguoi trong ve. Chi doc JWT trong cookie, khong tra CSDL: ve het han
+ * sau 2 gio nen tai khoan bi khoa giua chung cung chi lay duoc danh sach phat
+ * them toi da chung do.
  */
 const viewerError = (req) => {
     const ticket = verifyStreamToken(req.query.t);
@@ -40,8 +40,12 @@ const fetchUpstream = async (url) => {
 const sendPlaylist = (req, res, text, upstream) => {
     const { lessonId } = req.params;
     const t = encodeURIComponent(req.query.t);
+    // Chi danh sach phat di qua may chu (kiem ve + cookie). Doan video tro THANG
+    // Cloudinary bang link ky san trong danh sach: truoc 03/11/2026 ca ~180 doan
+    // cua mot video 30 phut deu tai qua may chu, dot het 4 gio CPU mien phi cua
+    // Vercel va tai khoan bi khoa. Link ky do KHONG het han - xem utils/videoStream.js.
     const out = rewritePlaylist(text, upstream, (abs, isList) =>
-        `/api/video/${lessonId}/${isList ? 'p.m3u8' : 's'}?u=${encodeURIComponent(abs)}&t=${t}`);
+        isList ? `/api/video/${lessonId}/p.m3u8?u=${encodeURIComponent(abs)}&t=${t}` : abs);
     res.set('Content-Type', 'application/vnd.apple.mpegurl');
     res.set('Cache-Control', 'no-store');
     res.send(out);
@@ -66,18 +70,14 @@ const streamVideo = async (req, res) => {
         const upstream = String(req.query.u || '');
         if (!isAllowedUpstream(upstream, cloudName)) return res.status(400).json({ message: 'Địa chỉ video không hợp lệ' });
 
+        // Doan video ('s') khong con di qua may chu - xem sendPlaylist.
+        if (kind !== 'p.m3u8') return res.status(404).json({ message: 'Không tìm thấy' });
         const r = await fetchUpstream(upstream);
-        if (kind === 'p.m3u8') return sendPlaylist(req, res, await r.text(), upstream);
-        if (kind !== 's') return res.status(404).json({ message: 'Không tìm thấy' });
-
-        res.set('Content-Type', r.headers.get('content-type') || 'video/mp2t');
-        // private: chi trinh duyet nay giu, CDN/proxy dung chung khong duoc luu.
-        res.set('Cache-Control', 'private, max-age=7200');
-        return res.send(Buffer.from(await r.arrayBuffer()));
+        return sendPlaylist(req, res, await r.text(), upstream);
     } catch (error) {
         console.error('streamVideo:', error.message);
         return res.status(error.status || 500).json({ message: 'Không tải được video' });
     }
 };
 
-module.exports = { streamVideo, viewerError };
+module.exports = { streamVideo, viewerError, sendPlaylist };

@@ -101,15 +101,14 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-standalone-preset.min.js"></script>
     <script>
       // Dia chi backend that tren Vercel. Doi ten mien thi sua o day.
-      var API_VERCEL = "https://learning-portal-backend-ten.vercel.app";
+      var API_VERCEL = "https://learning-portal-sang-api.vercel.app";
 
       // Hai duong lay dac ta, thu theo thu tu.
       //
       //   /api/docs.json  la ban SONG: qua proxy /api cua Next sang backend dang
       //                   chay. Sua route xong tai lai trang la thay ngay.
-      //   ./openapi.json  la ban CHUP, nam canh trang nay. Can no vi backend tren
-      //                   Vercel hien chua co phan tai lieu - goi /api/docs.json o
-      //                   do se ra 404 va trang se trong tron.
+      //   ./openapi.json  la ban CHUP, nam canh trang nay. Chi dung khi backend
+      //                   khong tra loi, de trang khong trong tron.
       var NGUON = [
         { url: "/api/docs.json", ten: "backend đang chạy (qua proxy /api)" },
         { url: "./openapi.json", ten: "bản chụp kèm theo trang" },

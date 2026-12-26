@@ -12,7 +12,7 @@ const assert = require('node:assert');
 
 const {
     loginRateLimit,
-    recordLoginFailure,
+    claimLoginAttempt,
     clearLoginAttempts,
     MAX_FAILS_EMAIL,
     MAX_FAILS_IP,
@@ -39,7 +39,7 @@ const failManyTimes = async (ip, email, n) => {
     for (let i = 0; i < n; i += 1) {
         const outcome = await attempt(ip, email);
         if (outcome.chan) return i; // da bi chan tu lan thu i
-        await recordLoginFailure(outcome.keys);
+        await claimLoginAttempt(outcome.keys);
     }
     return n;
 };
@@ -64,7 +64,7 @@ test('thu MOT mat khau tren NHIEU email: van bi chan nho bo dem theo IP', async 
         const outcome = await attempt('9.9.9.9', `nguoi${i}@vidu.com`);
         if (outcome.chan) break;
         passCount += 1;
-        await recordLoginFailure(outcome.keys);
+        await claimLoginAttempt(outcome.keys);
     }
 
     assert.strictEqual(passCount, MAX_FAILS_IP, `phai chan sau ${MAX_FAILS_IP} lan sai tu cung mot IP`);
@@ -86,7 +86,7 @@ test('do MOT tai khoan tu NHIEU IP: van bi chan nho bo dem theo email', async ()
         const outcome = await attempt(ip, email);
         if (outcome.chan) break;
         passCount += 1;
-        await recordLoginFailure(outcome.keys);
+        await claimLoginAttempt(outcome.keys);
     }
 
     assert.strictEqual(
@@ -139,7 +139,7 @@ test('dang nhap dung thi xoa ca bo dem theo rieng tai khoan', async () => {
 
     for (let i = 0; i < MAX_ACCOUNT_FAILS - 1; i += 1) {
         const outcome = await attempt(`10.1.0.${Math.floor(i / 4)}`, email);
-        await recordLoginFailure(outcome.keys);
+        await claimLoginAttempt(outcome.keys);
     }
 
     const ok = await attempt('10.9.9.9', email);
@@ -161,17 +161,18 @@ test('dang nhap dung KHONG lam moi han muc theo IP', async () => {
 
     for (let i = 0; i < MAX_FAILS_IP - 1; i += 1) {
         const outcome = await attempt(ip, `nguoi${i}@vidu.com`);
-        await recordLoginFailure(outcome.keys);
+        await claimLoginAttempt(outcome.keys);
     }
 
     // Mot lan dang nhap dung
     const ok = await attempt(ip, 'trung-roi@vidu.com');
-    await clearLoginAttempts(ok.keys);
+    await claimLoginAttempt(ok.keys); // luot thu 30: cham nguong, tu khoa IP...
+    await clearLoginAttempts(ok.keys); // ...roi tra lai luot va go khoa do
 
     // Chi con dung mot lan sai nua la cham nguong IP
     const outcome = await attempt(ip, 'nguoi-khac@vidu.com');
     assert.strictEqual(outcome.chan, false);
-    await recordLoginFailure(outcome.keys);
+    await claimLoginAttempt(outcome.keys);
     assert.strictEqual((await attempt(ip, 'nguoi-khac-nua@vidu.com')).chan, true);
 });
 
@@ -210,4 +211,32 @@ test('khoa cua dang nhap khong dam vao khoa cua duong khac', async () => {
     assert.ok(outcome.keys.byIp.startsWith('dangnhap:'));
     assert.ok(outcome.keys.theoEmail.startsWith('dangnhap:'));
     assert.ok(outcome.keys.byAccount.startsWith('dangnhap:'));
+});
+
+test('doan SONG SONG: dung 5 luot duoc so mat khau, du ban cung luc bao nhieu', async () => {
+    // Ban cu dem SAU khi so: ca loat deu doc ra "chua khoa" truoc khi lan sai
+    // dau tien kip ghi, nen 60 luot cung luc la 60 luot duoc so.
+    _resetForTest();
+    const waits = await Promise.all(
+        Array.from({ length: 60 }, async () => {
+            const outcome = await attempt('6.6.6.6', 'nan-nhan@vidu.com');
+            return outcome.chan ? 1 : claimLoginAttempt(outcome.keys);
+        }),
+    );
+    assert.strictEqual(waits.filter((s) => s === 0).length, MAX_FAILS_EMAIL);
+
+    // Mot IP ban don dap khong duoc khoa nan nhan tren MOI may khac.
+    assert.strictEqual((await attempt('2.2.2.2', 'nan-nhan@vidu.com')).chan, false);
+});
+
+test('ca truong dang nhap DUNG tu mot IP thi khong ai bi khoa', async () => {
+    // Dem truoc nen luot dung cung tang bo dem IP; khong tra lai thi nguoi thu
+    // 30 dang nhap dung la khoa ca mang truong.
+    _resetForTest();
+    for (let i = 0; i < MAX_FAILS_IP * 2; i += 1) {
+        const outcome = await attempt('8.8.8.8', `sinhvien${i}@vidu.com`);
+        assert.strictEqual(outcome.chan, false, `nguoi thu ${i + 1} bi chan nham`);
+        assert.strictEqual(await claimLoginAttempt(outcome.keys), 0);
+        await clearLoginAttempts(outcome.keys);
+    }
 });

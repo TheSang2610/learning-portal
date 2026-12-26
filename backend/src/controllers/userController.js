@@ -4,13 +4,12 @@ const { BCRYPT_ROUNDS, TOKEN_TTL } = require('../utils/password');
 const { setTokenCookie, clearTokenCookie } = require('../utils/cookieToken');
 const jwt = require('jsonwebtoken');
 const {
-    recordLoginFailure,
+    tooManyAttempts,
+    claimLoginAttempt,
     clearLoginAttempts,
     accountKey,
-    MAX_ACCOUNT_FAILS,
-    WINDOW_MS: LOGIN_WINDOW,
 } = require('../middlewares/loginRateLimit');
-const { stillLocked, recordFailure, unlock } = require('../utils/rateLimitStore');
+const { stillLocked, claimAttempt, unlock } = require('../utils/rateLimitStore');
 const {
     normalizeEmail,
     isValidEmail,
@@ -56,8 +55,7 @@ const getGoogleClient = () => {
 // hop khong con phan biet duoc qua thoi gian nua.
 const FAKE_HASH = '$2b$12$nqNzZcPVRmshfJKx.9XA7.EEeUeY96tTd6ikBm/CddhQrPfG/XsD2';
 
-// Tran cho viec do mat khau HIEN TAI o duong doi mat khau - xem ghi chu tai
-// cho dung, trong updateUserProfile.
+// Tran cho viec do mat khau HIEN TAI cua mot phien dang mo - xem confirmPassword.
 const MAX_OLD_PASSWORD_FAILS = 5;
 const PASSWORD_CHANGE_WINDOW = 15 * 60 * 1000;
 
@@ -139,16 +137,11 @@ const loginUser = async (req, res) => {
         const realKey =
             realIdentity && realIdentity !== identifier ? accountKey(realIdentity) : null;
 
-        if (realKey) {
-            const secondsLeft = await stillLocked([realKey]);
-            if (secondsLeft > 0) {
-                res.set('Retry-After', String(secondsLeft));
-                return res.status(429).json({
-                    message: `Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${Math.ceil(secondsLeft / 60)} phút.`,
-                    retryAfter: secondsLeft,
-                });
-            }
-        }
+        // 2c. Dem luot thu nay TRUOC khi so mat khau - vi sao: claimAttempt.
+        const secondsLeft =
+            (realKey && (await stillLocked([realKey]))) ||
+            (await claimLoginAttempt(req.loginAttemptKey, realKey));
+        if (secondsLeft > 0) return tooManyAttempts(res, secondsLeft);
 
         // 3. LUON doi chieu bcrypt mot lan, ke ca khi khong tim thay tai khoan
         //    hoac tai khoan do dang nhap bang Google (password rong). Xem
@@ -162,19 +155,11 @@ const loginUser = async (req, res) => {
         //    LO HONG DA VA: ban cu tra rieng "Vui lòng đăng nhập bằng Google"
         //    cho nhanh thu ba. Cau do la mot cai may tra loi cau hoi "email nay
         //    co trong he thong khong" - go bat ky dia chi nao vao la biet ngay,
-        //    dung cai ma buoc 3 vua bo cong bit lai. Te hon: nhanh do KHONG goi
-        //    recordLoginFailure, nen no khong bi gioi han so lan, do thoai mai.
+        //    dung cai ma buoc 3 vua bo cong bit lai.
         //
         //    Nguoi dung Google khong bi ket: nut "Tiếp tục với Google" nam ngay
         //    tren cung form, va giao dien nhac lai loi do sau moi lan sai.
         if (!user || !user.password || !isMatch) {
-            // Ghi vao ca khoa cua dia chi that (neu ho go ten ngan) - xem 2b.
-            await Promise.all([
-                recordLoginFailure(req.loginAttemptKey),
-                realKey
-                    ? recordFailure(realKey, MAX_ACCOUNT_FAILS, LOGIN_WINDOW)
-                    : Promise.resolve(),
-            ]);
             return res.status(401).json({
                 message: 'Email hoặc mật khẩu không đúng'
             });
@@ -205,10 +190,7 @@ const loginUser = async (req, res) => {
 
         // Xoa ca khoa cua dia chi that (neu ho go ten ngan) - xem 2b. An toan
         // vi muon toi day phai go dung mat khau cua chinh tai khoan do.
-        await Promise.all([
-            clearLoginAttempts(req.loginAttemptKey),
-            realKey ? unlock(realKey) : Promise.resolve(),
-        ]);
+        await clearLoginAttempts(req.loginAttemptKey, realKey);
 
         // Token di bang cookie httpOnly, KHONG nam trong than phan hoi.
         // De no trong than thi JavaScript cua trang doc duoc, va the la mat
@@ -231,6 +213,28 @@ const loginUser = async (req, res) => {
         });
     }
 };
+
+/**
+ * Gan tai khoan Google vao mot tai khoan co san cung dia chi email.
+ *
+ * LO HONG DA VA - chiem tai khoan truoc khi chu that den: dang ky khong doi
+ * chung minh email, nen ke xau dang ky bang email cua nan nhan + mat khau cua
+ * minh, roi cho. Khi nan nhan bam "Tiếp tục với Google", ban cu gop thang vao
+ * tai khoan do ma giu nguyen mat khau - ke xau van dang nhap duoc va doc het
+ * don hang, bai hoc cua nan nhan.
+ *
+ * Google vua chung minh ai la chu that, nen tu day chi nguoi do con vao duoc:
+ * bo mat khau cu va cat moi phien cu. Khong tin emailVerified de tha cho tai khoan
+ * "da xac minh": truoc 26/12/2026 dang ky ghi true ma khong chung minh gi ca.
+ * Chu that muon dung lai mat khau thi dat moi ngay trong trang ca nhan.
+ */
+const attachGoogle = (user, sub) => {
+  user.googleId = sub;
+  user.password = '';
+  // Lui 1 giay: iat cua JWT chi tinh den giay - xem updateUserProfile.
+  user.passwordChangedAt = new Date(Date.now() - 1000);
+};
+
 const googleLogin = async (req, res) => {
   try {
     // KHONG log req.body o day. No chua req.body.credential - la id token cua
@@ -331,8 +335,8 @@ const googleLogin = async (req, res) => {
       // if user exists but doesn't have googleId, attach it (but do not overwrite avatar)
       let mustSave = false;
 
-      if ((!user.googleId || user.googleId === '') && sub) {
-        user.googleId = sub;
+      if (!user.googleId) {
+        attachGoogle(user, sub);
         mustSave = true;
       }
 
@@ -518,13 +522,9 @@ const registerUser = async (req, res) => {
             email,
             password: hashedPassword,
             role: 'student',
-            // CHI danh dau khi that su co dia chi.
-            //
-            // Khong con cho nao CHAN theo truong nay (buoc xac minh da bo),
-            // nhung dat true cho mot tai khoan KHONG co email la ghi vao CSDL
-            // mot cau vo nghia: "dia chi khong ton tai nay da duoc xac minh".
-            // Ai doc sau se tuong da co gi do chung minh.
-            ...(email ? { emailVerified: true } : {}),
+            // Dia chi TU NHAP, chua ai chung minh gi ca - xem attachGoogle.
+            // Khong con cho nao CHAN theo truong nay, chi de ghi dung su that.
+            ...(email ? { emailVerified: false } : {}),
         });
 
         setTokenCookie(res, generateToken(user._id));
@@ -559,6 +559,37 @@ const registerUser = async (req, res) => {
 
         res.status(500).json({ message: error.message });
     }
+};
+
+/**
+ * Xac nhan mat khau HIEN TAI truoc mot viec nang: doi mat khau, tu khoa tai
+ * khoan. Tra ve true khi dung; sai hoac bi chan thi tu tra loi luon.
+ *
+ * Phai dem so lan, y het duong dang nhap. Ai cam duoc mot phien hop le (may dung
+ * chung, may khong khoa man hinh) ma do duoc mat khau o day la chiem VINH VIEN:
+ * doi mat khau xong thi chu that bi da ra khoi tai khoan.
+ *
+ * Dem theo _id chu khong theo IP: nan nhan la mot tai khoan cu the, va ke tan
+ * cong o ngay tren may cua ho thi IP trung nhau khong noi len dieu gi.
+ */
+const confirmPassword = async (user, password, res) => {
+    const key = `doimk:${user._id}`;
+    const secondsLeft =
+        (await stillLocked([key])) ||
+        (await claimAttempt([[key, MAX_OLD_PASSWORD_FAILS]], PASSWORD_CHANGE_WINDOW));
+    if (secondsLeft > 0) {
+        tooManyAttempts(res, secondsLeft);
+        return false;
+    }
+
+    if (!(await bcrypt.compare(password, user.password))) {
+        res.status(401).json({ message: 'Mật khẩu hiện tại không đúng' });
+        return false;
+    }
+
+    // Nguoi that go nham vai lan roi nho ra khong bi keo theo han muc cu.
+    await unlock(key);
+    return true;
 };
 
 // @desc    Update user profile
@@ -747,38 +778,7 @@ const updateUserProfile = async (req, res) => {
                     return res.status(400).json({ message: 'Vui lòng nhập mật khẩu hiện tại' });
                 }
 
-                // Do mat khau cu o day cung phai bi dem, y het duong dang nhap.
-                //
-                // LO HONG DA VA: duong nay chi co protect() chan, khong co lop
-                // dem nao - ai cam duoc mot phien hop le (may dung chung, may
-                // khong khoa man hinh, token muon duoc) la do `currentPassword`
-                // khong gioi han so lan. Khac biet quan trong: doi duoc mat khau
-                // la chiem VINH VIEN, vi buoc luu ben duoi day passwordChangedAt
-                // len va da chu that mat quyen vao; con muon mot phien thi chi
-                // dung duoc toi luc token het han.
-                //
-                // Dem theo _id chu khong theo IP: nan nhan la mot tai khoan cu
-                // the, va ke tan cong o ngay tren may cua ho thi IP trung nhau
-                // khong noi len dieu gi.
-                const passwordChangeKey = `doimk:${user._id}`;
-                const secondsLeft = await stillLocked([passwordChangeKey]);
-                if (secondsLeft > 0) {
-                    res.set('Retry-After', String(secondsLeft));
-                    return res.status(429).json({
-                        message: `Bạn đã nhập sai mật khẩu hiện tại quá nhiều lần. Vui lòng thử lại sau ${Math.ceil(secondsLeft / 60)} phút.`,
-                        retryAfter: secondsLeft,
-                    });
-                }
-
-                const ok = await bcrypt.compare(currentPassword, user.password);
-                if (!ok) {
-                    await recordFailure(passwordChangeKey, MAX_OLD_PASSWORD_FAILS, PASSWORD_CHANGE_WINDOW);
-                    return res.status(401).json({ message: 'Mật khẩu hiện tại không đúng' });
-                }
-
-                // Nhap dung thi xoa bo dem: nguoi that go nham vai lan roi nho
-                // ra khong bi keo theo han muc cu.
-                await unlock(passwordChangeKey);
+                if (!(await confirmPassword(user, currentPassword, res))) return;
 
                 if (await bcrypt.compare(newPassword, user.password)) {
                     return res.status(400).json({ message: 'Mật khẩu mới phải khác mật khẩu hiện tại' });
@@ -835,10 +835,7 @@ const deactivateMyAccount = async (req, res) => {
             if (!receivedPassword(req.body.password)) {
                 return res.status(400).json({ message: 'Vui lòng nhập mật khẩu để xác nhận' });
             }
-            const ok = await bcrypt.compare(req.body.password, user.password);
-            if (!ok) {
-                return res.status(401).json({ message: 'Mật khẩu không đúng' });
-            }
+            if (!(await confirmPassword(user, req.body.password, res))) return;
         }
 
         user.status = false;
@@ -847,24 +844,6 @@ const deactivateMyAccount = async (req, res) => {
         res.json({ message: 'Tài khoản đã được vô hiệu hóa' });
     } catch (error) {
         console.error('deactivateMyAccount error:', error);
-        res.status(500).json({ message: error.message });
-    }
-};
-
-// @desc    Get instructors filtered by Provider (Phục vụ Admin khi tạo khóa học)
-// @route   GET /api/users/instructors
-const getInstructorsByProvider = async (req, res) => {
-    try {
-        const { providerId } = req.query;
-        let filter = { role: 'instructor' };
-        
-        if (providerId) {
-            filter.provider = providerId;
-        }
-
-        const instructors = await User.find(filter).select('name email fullname provider');
-        res.json(instructors);
-    } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
@@ -966,8 +945,8 @@ module.exports = {
     registerUser,
     loginUser,
     googleLogin,
+    attachGoogle,
     updateUserProfile,
     uploadAvatar,
-    getInstructorsByProvider,
 };
 

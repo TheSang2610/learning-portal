@@ -75,9 +75,9 @@ const viewLimit = limit({
     thongBao: 'Bạn thao tác hơi nhanh. Đợi một lát rồi thử lại nhé.',
 });
 
-const MAX_MB = 20;
 const ALLOWED_EXTENSIONS = ['pdf', 'doc', 'docx'];
 const { MAX_UPLOAD_FILES } = require('../models/Document');
+const { MAX_UPLOAD_MB } = require('../utils/uploadCloud');
 const { uploadCountError } = require('../utils/documentInput');
 
 // Kieu MIME chuan cua PDF/Word. Mot so trinh duyet gui
@@ -95,8 +95,8 @@ const ALLOWED_MIMES = [
 // banner, logo doi tac - them gioi han vao do se lam hong nhung cho khac.
 const uploadDocument = multer({
     storage: multer.memoryStorage(),
-    // Toi da MAX_UPLOAD_FILES file (mot - kieu Studocu), file toi da MAX_MB.
-    limits: { fileSize: MAX_MB * 1024 * 1024, files: MAX_UPLOAD_FILES },
+    // Toi da MAX_UPLOAD_FILES file (mot - kieu Studocu).
+    limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024, files: MAX_UPLOAD_FILES },
     fileFilter: (req, file, cb) => {
         const extension = String(file.originalname || '').split('.').pop().toLowerCase();
         if (!ALLOWED_EXTENSIONS.includes(extension)) {
@@ -110,11 +110,11 @@ const uploadDocument = multer({
 });
 
 // Anh chen vao noi dung bai (anh chup man hinh cac buoc). Rieng voi file tai
-// lieu: chi nhan anh, nhe hon (5MB), mot anh moi lan.
+// lieu: chi nhan anh, mot anh moi lan.
 const IMAGE_MIMES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const uploadImage = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+    limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024, files: 1 },
     fileFilter: (req, file, cb) => {
         if (!IMAGE_MIMES.includes(file.mimetype)) {
             return cb(new Error('Chỉ nhận ảnh PNG, JPG, WEBP hoặc GIF'));
@@ -125,7 +125,7 @@ const uploadImage = multer({
 const imageUpload = (req, res, next) => {
     uploadImage.single('anh')(req, res, (err) => {
         if (!err) return next();
-        if (err.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ message: 'Ảnh tối đa 5MB' });
+        if (err.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ message: `Ảnh tối đa ${MAX_UPLOAD_MB}MB` });
         return res.status(400).json({ message: err.message || 'Không đọc được ảnh tải lên' });
     });
 };
@@ -143,7 +143,7 @@ const fileUpload = (req, res, next) => {
     uploadDocument.array('files', MAX_UPLOAD_FILES)(req, res, (err) => {
         if (!err) return next();
         if (err.code === 'LIMIT_FILE_SIZE') {
-            return res.status(400).json({ message: `Mỗi file tối đa ${MAX_MB}MB` });
+            return res.status(400).json({ message: `Mỗi file tối đa ${MAX_UPLOAD_MB}MB` });
         }
         // Qua so file, hoac gui file o ten truong khac "files".
         if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
@@ -183,7 +183,7 @@ router.get('/truong', setCache(60), getSchools);
 // Mot truong (mon hoc cua truong + truong khac) - trang /share-document/institution/<khoa>.
 router.get('/truong/:khoa', setCache(60), getSchool);
 router.post('/truong', protect, admin, addSchool);
-// Logo tai tu may len - dung chung bo loc anh 5MB voi '/anh', nhung chi admin.
+// Logo tai tu may len - dung chung bo loc anh voi '/anh', nhung chi admin.
 router.post('/truong/logo', protect, admin, imageUpload, uploadSchoolLogo);
 router.put('/truong/:id', protect, admin, editSchool);
 router.delete('/truong/:id', protect, admin, deleteSchool);

@@ -1,9 +1,9 @@
 /**
- * Bang ke 130 endpoint cua API, viet o dang gon roi banh ra thanh OpenAPI.
+ * Bang ke cac endpoint cua API, viet o dang gon roi banh ra thanh OpenAPI.
  *
- * Vi sao khong dung swagger-jsdoc: no bat rai chu thich JSDoc vao 15 file
+ * Vi sao khong dung swagger-jsdoc: no bat rai chu thich JSDoc vao tung file
  * route, moi endpoint mot khoi YAML muoi may dong. File route dang doc duoc,
- * nhet vao la thanh 1500 dong chu thich lan giua 130 dong ma that.
+ * nhet vao la chu thich dai gap muoi lan ma that.
  *
  * O day moi endpoint la MOT dong. Them route moi thi them mot dong, va ham
  * expanded() lo phan lap lai: doi ":id" thanh "{id}", khai tham so duong dan,
@@ -71,10 +71,6 @@ const BANG = [
   }],
   ["put", "/api/users/deactivate", "dn", "Vô hiệu hóa tài khoản của tôi", { tag: "Người dùng" }],
   ["get", "/api/users/activity", "dn", "Hoạt động gần đây của tôi", { tag: "Người dùng" }],
-  ["get", "/api/users/instructors", "ad", "Danh sách giảng viên theo đơn vị", {
-    tag: "Người dùng",
-    tra: ["NguoiDung"],
-  }],
   ["put", "/api/users/:id/role", "ad", "Đổi vai trò người dùng", {
     tag: "Người dùng",
     than: { role: "string" },
@@ -90,7 +86,6 @@ const BANG = [
 
   // --------------------------- Don vi dao tao -----------------------------
   ["get", "/api/providers", "", "Danh sách đơn vị đào tạo", { tag: "Đơn vị đào tạo", tra: ["DonVi"] }],
-  ["get", "/api/providers/slug/:slug", "", "Chi tiết đơn vị theo slug", { tag: "Đơn vị đào tạo", tra: "DonVi" }],
   ["post", "/api/providers", "ad", "Tạo đơn vị", { tag: "Đơn vị đào tạo", than: "DonVi", tra: "DonVi" }],
   ["put", "/api/providers/:id", "ad", "Sửa đơn vị", { tag: "Đơn vị đào tạo", than: "DonVi", tra: "DonVi" }],
   ["delete", "/api/providers/:id", "ad", "Xóa đơn vị", { tag: "Đơn vị đào tạo" }],
@@ -121,12 +116,6 @@ const BANG = [
     ghiChu: "Khóa mới nằm ở dạng nháp (isPublished = false) cho tới khi admin xuất bản.",
   }],
   ["put", "/api/courses/:id", "gv", "Sửa khóa học", { tag: "Khóa học", file: true, tra: "KhoaHoc" }],
-  ["delete", "/api/courses/:id", "gv", "Xóa khóa học", { tag: "Khóa học" }],
-  ["put", "/api/courses/:id/publish", "ad", "Xuất bản / gỡ xuất bản khóa học", {
-    tag: "Khóa học",
-    than: { isPublished: "boolean" },
-    ghiChu: "Route chỉ gắn protect, nhưng controller tự chặn: tài khoản không phải admin nhận 403.",
-  }],
   ["post", "/api/courses/:id/enroll", "dn", "Ghi danh vào khóa học", {
     tag: "Khóa học",
     tra: "GhiDanh",
@@ -141,10 +130,6 @@ const BANG = [
     tag: "Bài học",
     tra: "BaiHoc",
     ghiChu: "Chưa được mở khóa thì videoUrl, content, documentUrl bị cắt và biKhoa = true.",
-  }],
-  ["get", "/api/lessons/course/:courseSlug/lesson/:lessonSlug", "dn", "Bài học theo slug khóa và slug bài", {
-    tag: "Bài học",
-    tra: "BaiHoc",
   }],
   ["post", "/api/lessons", "gv", "Thêm bài học", {
     tag: "Bài học",
@@ -171,10 +156,6 @@ const BANG = [
     tag: "Ghi danh & tiến độ",
     tra: "ThongKeTienDo",
   }],
-  ["get", "/api/enrollments/:courseId/students", "dn", "Danh sách học viên của khóa", {
-    tag: "Ghi danh & tiến độ",
-    ghiChu: "Controller tự kiểm người gọi có phải giảng viên của chính khóa đó không.",
-  }],
   ["put", "/api/enrollments/:courseId/start-lesson", "dn", "Bắt đầu một bài học", {
     tag: "Ghi danh & tiến độ",
     than: { lessonId: "string" },
@@ -186,26 +167,26 @@ const BANG = [
   ["put", "/api/enrollments/:courseId/complete-lesson", "dn", "Đánh dấu hoàn thành bài học", {
     tag: "Ghi danh & tiến độ",
     than: { lessonId: "string" },
+    ghiChu: "Gọi khi video chạy hết: bật videoWatched để mở bài trắc nghiệm của bài. Bài có trắc nghiệm chỉ thành completed khi đã đạt.",
   }],
   ["put", "/api/enrollments/:courseId/complete-course", "dn", "Hoàn thành khóa học", {
     tag: "Ghi danh & tiến độ",
     ghiChu: "Đủ điều kiện thì sinh chứng nhận có mã tra cứu.",
   }],
-  ["put", "/api/enrollments/:courseId/drop", "dn", "Bỏ khóa học", { tag: "Ghi danh & tiến độ" }],
 
   // ------------------------------- Don hang -------------------------------
   ["get", "/api/orders/my", "dn", "Đơn hàng của tôi", { tag: "Đơn hàng", tra: ["DonHang"] }],
   ["post", "/api/orders", "dn", "Tạo đơn mua khóa học", {
     tag: "Đơn hàng",
-    than: { courseId: "string" },
+    than: { courseId: "string", maGiamGia: "string" },
     tra: "DonHang",
-    ghiChu: "Trả về mã đơn để dựng mã QR chuyển khoản. Đơn ở trạng thái pending cho tới khi admin xác nhận.",
+    ghiChu: "Trả về mã đơn để dựng mã QR chuyển khoản. Đơn ở trạng thái pending cho tới khi ngân hàng báo tiền về (webhook) hoặc admin xác nhận. Mã giảm 100% thì đơn 0đ được mở ngay.",
   }],
   ["get", "/api/orders/:code", "dn", "Xem đơn theo mã", { tag: "Đơn hàng", tra: "DonHang" }],
   ["put", "/api/orders/:code/cancel", "dn", "Hủy đơn", { tag: "Đơn hàng", tra: "DonHang" }],
   ["get", "/api/video/:lessonId/master.m3u8", "", "Phát video bài giảng kho kín qua máy chủ (HLS)", {
     tag: "Bài học",
-    ghiChu: "Cần vé ?t= (gắn với người xem, hết hạn sau 2 giờ) VÀ cookie đăng nhập của đúng người đó. Danh sách con và từng đoạn video đi qua /p.m3u8 và /s.",
+    ghiChu: "Cần vé ?t= (gắn với người xem, hết hạn sau 2 giờ) VÀ cookie đăng nhập của đúng người đó. Danh sách con đi qua /p.m3u8; từng đoạn video tải thẳng từ Cloudinary bằng link ký sẵn.",
   }],
   ["put", "/api/quizzes/:id/reset-mine", "dn", "Tự đặt lại bài làm của mình để làm lại", {
     tag: "Trắc nghiệm",
@@ -221,13 +202,18 @@ const BANG = [
   ["get", "/api/quizzes/course/:courseId", "dn", "Các bài trắc nghiệm của khóa", {
     tag: "Trắc nghiệm",
     tra: ["BaiTracNghiem"],
+    ghiChu: "Học viên nhận bản tóm tắt, không kèm questions.",
   }],
-  ["get", "/api/quizzes/:id", "dn", "Chi tiết bài trắc nghiệm", { tag: "Trắc nghiệm", tra: "BaiTracNghiem" }],
+  ["get", "/api/quizzes/:id", "dn", "Chi tiết bài trắc nghiệm", {
+    tag: "Trắc nghiệm",
+    tra: "BaiTracNghiem",
+    ghiChu: "Đã ghi danh mà chưa xem hết video của bài học thì trả 403. Bài không có video hoặc dùng Vimeo thì mở ngay.",
+  }],
   ["post", "/api/quizzes/:id/submit", "dn", "Nộp bài", {
     tag: "Trắc nghiệm",
     than: { answers: "array" },
     tra: "LuotLamBai",
-    ghiChu: "Chấm ngay ở máy chủ; passed = score >= passingScore.",
+    ghiChu: "Chấm ngay ở máy chủ; passed = score >= passingScore. Chưa xem hết video thì trả 403 như khi lấy đề.",
   }],
   ["get", "/api/quizzes/:id/attempts", "dn", "Các lượt làm bài", { tag: "Trắc nghiệm", tra: ["LuotLamBai"] }],
   ["get", "/api/quizzes/:id/attempt/:attemptId", "dn", "Chi tiết một lượt làm bài", { tag: "Trắc nghiệm", tra: "LuotLamBai" }],
@@ -245,10 +231,7 @@ const BANG = [
     ghiChu: "Công khai có chủ đích: nhà tuyển dụng gõ mã vào là kiểm chứng được, không cần tài khoản.",
   }],
   ["get", "/api/certificates/user/:userId", "", "Chứng nhận công khai của một người", { tag: "Chứng nhận", tra: ["ChungNhan"] }],
-  ["get", "/api/certificates/achievements/user/:userId", "", "Thành tích công khai của một người", { tag: "Chứng nhận", tra: ["ThanhTich"] }],
-  ["get", "/api/certificates/achievements/leaderboard", "", "Bảng xếp hạng thành tích", { tag: "Chứng nhận" }],
   ["get", "/api/certificates/my-certificates", "dn", "Chứng nhận của tôi", { tag: "Chứng nhận", tra: ["ChungNhan"] }],
-  ["get", "/api/certificates/achievements/my-achievements", "dn", "Thành tích của tôi", { tag: "Chứng nhận", tra: ["ThanhTich"] }],
   ["get", "/api/certificates/:id", "", "Chi tiết chứng nhận", { tag: "Chứng nhận", tra: "ChungNhan" }],
   ["post", "/api/certificates", "dn", "Cấp chứng nhận", { tag: "Chứng nhận", tra: "ChungNhan" }],
   ["put", "/api/certificates/:id", "dn", "Sửa chứng nhận", { tag: "Chứng nhận", tra: "ChungNhan" }],
@@ -310,7 +293,7 @@ const BANG = [
     file: true,
     than: { title: "string", file: "file" },
     tra: "TaiLieu",
-    ghiChu: "Học viên cũng đăng được, không riêng giảng viên. Mỗi tài liệu chỉ đính kèm MỘT file (trường \"files\", PDF/DOC/DOCX, tối đa 20MB); gửi 2 file trở lên trả 400. Tài liệu cũ có nhiều file vẫn giữ nguyên.",
+    ghiChu: "Học viên cũng đăng được, không riêng giảng viên. Mỗi tài liệu chỉ đính kèm MỘT file (trường \"files\", PDF/DOC/DOCX, tối đa 4MB); gửi 2 file trở lên trả 400. Tài liệu cũ có nhiều file vẫn giữ nguyên.",
   }],
   ["delete", "/api/documents/:id", "dn", "Xóa tài liệu", {
     tag: "Tài liệu",
@@ -372,25 +355,21 @@ const BANG = [
   }],
   ["get", "/api/admin/users", "ad", "Danh sách người dùng", { tag: "Quản trị", tra: ["NguoiDung"], q: ["role", "page", "limit"] }],
   ["post", "/api/admin/users", "ad", "Tạo người dùng", { tag: "Quản trị", than: "NguoiDung", tra: "NguoiDung" }],
-  ["get", "/api/admin/users/:id", "ad", "Chi tiết người dùng", { tag: "Quản trị", tra: "NguoiDung" }],
   ["put", "/api/admin/users/:id", "ad", "Sửa người dùng", { tag: "Quản trị", than: "NguoiDung", tra: "NguoiDung" }],
   ["put", "/api/admin/users/:id/status", "ad", "Khóa / mở tài khoản", { tag: "Quản trị", than: { isActive: "boolean" } }],
   ["delete", "/api/admin/users/:id", "ad", "Xóa người dùng", { tag: "Quản trị" }],
   ["get", "/api/admin/courses", "ad", "Danh sách khóa học", { tag: "Quản trị", tra: ["KhoaHoc"] }],
-  ["get", "/api/admin/courses/:id", "ad", "Chi tiết khóa học", { tag: "Quản trị", tra: "KhoaHoc" }],
   ["put", "/api/admin/courses/:id/publish", "ad", "Xuất bản khóa học", { tag: "Quản trị", than: { isPublished: "boolean" } }],
-  ["delete", "/api/admin/courses/:id", "ad", "Xóa khóa học", { tag: "Quản trị" }],
+  ["delete", "/api/admin/courses/:id", "ad", "Xóa khóa học", {
+    tag: "Quản trị",
+    ghiChu: "Khóa đã có người học hoặc người mua thì trả 409, hãy gỡ xuất bản thay vì xóa.",
+  }],
   ["get", "/api/admin/enrollments", "ad", "Danh sách ghi danh", { tag: "Quản trị", tra: ["GhiDanh"] }],
-  ["get", "/api/admin/enrollments/:id", "ad", "Chi tiết ghi danh", { tag: "Quản trị", tra: "GhiDanh" }],
   ["put", "/api/admin/enrollments/:id/status", "ad", "Đổi trạng thái ghi danh", { tag: "Quản trị", than: { status: "string" } }],
   ["post", "/api/admin/enrollments/tang-khoa", "ad", "Tặng khóa học cho học viên", { tag: "Quản trị", than: { userId: "string", courseId: "string" } }],
   ["get", "/api/admin/certificates", "ad", "Danh sách chứng nhận", { tag: "Quản trị", tra: ["ChungNhan"] }],
-  ["get", "/api/admin/certificates/:verificationCode/verify", "ad", "Tra cứu chứng nhận", { tag: "Quản trị", tra: "ChungNhan" }],
   ["put", "/api/admin/certificates/:id/revoke", "ad", "Thu hồi chứng nhận", { tag: "Quản trị" }],
-  ["get", "/api/admin/reviews", "ad", "Danh sách đánh giá", { tag: "Quản trị", tra: ["DanhGia"] }],
-  ["delete", "/api/admin/reviews/:id", "ad", "Xóa đánh giá", { tag: "Quản trị" }],
   ["get", "/api/admin/orders", "ad", "Danh sách đơn hàng", { tag: "Quản trị", tra: ["DonHang"], q: ["status"] }],
-  ["get", "/api/admin/orders/:code", "ad", "Chi tiết đơn hàng", { tag: "Quản trị", tra: "DonHang" }],
   ["put", "/api/admin/orders/:code/confirm", "ad", "Xác nhận đã nhận tiền", {
     tag: "Quản trị",
     tra: "DonHang",

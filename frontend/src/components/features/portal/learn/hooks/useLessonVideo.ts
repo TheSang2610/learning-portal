@@ -12,10 +12,14 @@ const V = LEARN.video;
 /**
  * Nap video cua bai dang mo vao the <video> - ho tro HLS (.m3u8).
  * Tra ve loi video de hien len tren khung phat.
+ *
+ * playerKey doi la the <video> MOI duoc dung: phai nap lai du link giong het (hai
+ * bai chung mot video, hoac vua dong bai kiem tra), khong thi khung phat den si.
  */
 export function useLessonVideo(
   videoUrl: string | undefined,
   videoRef: RefObject<HTMLVideoElement | null>,
+  playerKey: string | undefined,
 ) {
   // import type nen hls.js khong bi keo vao goi JavaScript - no van duoc nap
   // dong o duoi bang await import("hls.js").
@@ -113,7 +117,7 @@ export function useLessonVideo(
         hlsRef.current = null;
       }
     };
-  }, [videoUrl, videoRef]);
+  }, [videoUrl, videoRef, playerKey]);
 
   return { videoError, setVideoError };
 }

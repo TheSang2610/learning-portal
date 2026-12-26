@@ -13,9 +13,7 @@ const {
     updateWatchTime,
     getProgressStats,
     completeCourse,
-    enrollInCourse,
-    dropCourse,
-    getCourseStudents
+    enrollInCourse
 } = require('../controllers/enrollmentController');
 
 const { protect } = require('../middlewares/authMiddleware');
@@ -34,14 +32,10 @@ router.route('/:courseId')
 router.route('/:courseId/progress')
     .get(getProgressStats); // Lấy thống kê tiến độ
 
-router.route('/:courseId/students')
-    .get(getCourseStudents); // Lấy danh sách học viên (Logic check chính chủ instructor nằm trong controller)
-
 // 3. Các hành động thay đổi trạng thái học tập (PUT)
 router.put('/:courseId/start-lesson', startLesson);
 router.put('/:courseId/update-watch-time', updateWatchTime);
 router.put('/:courseId/complete-lesson', markLessonComplete);
 router.put('/:courseId/complete-course', completeCourse);
-router.put('/:courseId/drop', dropCourse);
 
 module.exports = router;

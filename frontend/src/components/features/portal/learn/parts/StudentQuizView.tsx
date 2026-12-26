@@ -123,7 +123,7 @@ export default function StudentQuizView({
       })
       .catch((err) => {
         console.error("Lỗi tải bài kiểm tra:", err);
-        alert("Không thể tải bài kiểm tra này!");
+        alert(getErrorMessage(err, "Không thể tải bài kiểm tra này!"));
       })
       .finally(() => setLoading(false));
   }, [quizId, reloadKey]);

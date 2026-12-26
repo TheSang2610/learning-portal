@@ -7,7 +7,7 @@ export interface LessonRow {
   isFreePreview?: boolean;
 }
 
-/** Bieu mau them bai hoc. duration nhap bang PHUT, gui len doi sang giay. */
+/** Bieu mau them bai hoc. duration nhap bang PHUT, gui len doi sang "12:30". */
 export interface LessonCreateFormData {
   title: string;
   /** Tren backend truong nay la 'content'. */

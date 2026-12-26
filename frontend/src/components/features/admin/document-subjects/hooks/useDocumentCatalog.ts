@@ -277,7 +277,7 @@ export function useDocumentCatalog() {
   const pickLogo = async (file: File | undefined, target: string) => {
     if (!file) return;
     if (!file.type.startsWith("image/")) return setErrorMessage(M.logoNotImage);
-    if (file.size > 5 * 1024 * 1024) return setErrorMessage(M.logoTooBig);
+    if (file.size > 4 * 1024 * 1024) return setErrorMessage(M.logoTooBig);
     try {
       setUploadingLogo(target);
       setErrorMessage(null);

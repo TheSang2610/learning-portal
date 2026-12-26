@@ -14,9 +14,9 @@
  *     khong ky bi Cloudinary tra 401. Da thu that 04/10/2026: link ky phat duoc ca
  *     HLS, cac doan con trong manifest cung tu duoc ky.
  *
- * Chu ky cua Cloudinary goi mien phi KHONG het han, nen tu 10/10/2026 link ky
- * nay chi con dung o PHIA MAY CHU: trinh duyet nhan link phat cua minh, gan voi
- * nguoi xem va het han sau 2 gio - xem utils/videoStream.js.
+ * Chu ky cua Cloudinary goi mien phi KHONG het han, nen tu 10/10/2026 trinh duyet
+ * nhan link phat cua minh, gan voi nguoi xem va het han sau 2 gio. Link ky cua
+ * tung doan video thi trinh duyet van thay - gioi han ghi o utils/videoStream.js.
  */
 const getCloudinary = require('../config/cloudinary');
 const { streamPath } = require('./videoStream');

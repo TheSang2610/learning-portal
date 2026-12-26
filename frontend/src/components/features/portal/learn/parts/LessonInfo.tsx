@@ -1,4 +1,4 @@
-import { CheckCircle, FileText } from "lucide-react";
+import { CheckCircle, FileText, Lock } from "lucide-react";
 
 import { LEARN } from "@/src/constants/portal/learn-page";
 import type { Lesson } from "@/src/services/lesson.api";
@@ -42,9 +42,13 @@ export default function LessonInfo({
             </button>
           )}
         {s.currentQuiz && (
-          <button onClick={() => s.setIsDoingQuiz(true)} className={styles.button5}>
-            <FileText size={16} />
-            {I.takeQuiz(s.currentQuiz.passingScore)}
+          <button
+            onClick={() => s.setIsDoingQuiz(true)}
+            disabled={s.quizLocked}
+            className={styles.button5}
+          >
+            {s.quizLocked ? <Lock size={16} /> : <FileText size={16} />}
+            {s.quizLocked ? I.quizLocked : I.takeQuiz(s.currentQuiz.passingScore)}
           </button>
         )}
       </div>

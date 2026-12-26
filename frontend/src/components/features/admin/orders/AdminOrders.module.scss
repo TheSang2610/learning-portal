@@ -41,18 +41,6 @@
   color: var(--color-amber-800);
 }
 
-.label2 {
-  border-radius: 3.40282e38px;
-  background-color: var(--color-emerald-100);
-  padding-inline: calc(var(--spacing) * 3);
-  padding-block: calc(var(--spacing) * 1.5);
-  font-size: var(--text-sm);
-  line-height: var(--tw-leading, var(--text-sm--line-height));
-  --tw-font-weight: var(--font-weight-semibold);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-emerald-800);
-}
-
 .row2 {
   margin-bottom: calc(var(--spacing) * 5);
   display: flex;
@@ -229,15 +217,6 @@
   font-size: var(--text-xs);
   line-height: var(--tw-leading, var(--text-xs--line-height));
   color: var(--color-slate-400);
-}
-
-.box6 {
-  margin-top: calc(var(--spacing) * 1);
-  font-size: var(--text-xs);
-  line-height: var(--tw-leading, var(--text-xs--line-height));
-  --tw-font-weight: var(--font-weight-semibold);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-emerald-700);
 }
 
 .cell5 {
@@ -417,6 +396,43 @@
   line-height: var(--tw-leading, var(--text-xs--line-height));
   --tw-font-weight: var(--font-weight-semibold);
   font-weight: var(--font-weight-semibold);
+}
+
+/* Tien ve chua khop don nao - viec phai lam ngay nen dat tren bang don. */
+.unmatched {
+  margin-bottom: calc(var(--spacing) * 5);
+  border-radius: var(--radius-2xl);
+  border: 1px solid var(--color-amber-300);
+  background-color: var(--color-amber-50);
+  padding: calc(var(--spacing) * 4);
+  font-size: var(--text-sm);
+  color: var(--color-slate-700);
+}
+.unmatchedTitle {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-amber-900);
+}
+.unmatchedHint {
+  margin-top: calc(var(--spacing) * 1);
+}
+.unmatchedList {
+  margin-top: calc(var(--spacing) * 3);
+  display: grid;
+  gap: calc(var(--spacing) * 3);
+  max-height: 360px;
+  overflow-y: auto;
+}
+.unmatchedRow {
+  border-top: 1px solid var(--color-amber-200);
+  padding-top: calc(var(--spacing) * 3);
+}
+.unmatchedAmount {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-slate-900);
+}
+.unmatchedContent {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
 }
 
 /* Mau nhan trang thai don, truoc day la chuoi lop Tailwind trong bang KIEU_NHAN. */

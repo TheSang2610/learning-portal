@@ -857,6 +857,15 @@
     --tw-scale-z: 95%;
     scale: var(--tw-scale-x) var(--tw-scale-y);
   }
+
+  /* Chua xem het video. Khong lam mo: chu tren nut la loi chi dan, phai doc duoc. */
+  &:disabled {
+    scale: none;
+    cursor: not-allowed;
+    background: var(--color-slate-100);
+    box-shadow: none;
+    color: var(--color-slate-600);
+  }
 }
 
 .card9 {
@@ -1168,4 +1177,94 @@
   font-weight: 600;
   text-align: center;
   pointer-events: none;
+}
+
+/* Bai chua xong: bo thanh tua cua the <video>. Firefox khong cho an rieng thanh
+   nay, o do vong chan tua trong useCourseLearn se keo lai. */
+.noSeek::-webkit-media-controls-timeline {
+  display: none;
+}
+
+/* Thanh "% da xem" ngay duoi khung phat (parts/WatchProgress.tsx). */
+.watch {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+  border: 1px solid var(--color-slate-200);
+  border-radius: var(--radius-2xl);
+  background-color: var(--color-white);
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+}
+
+.watchBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.watchTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 3);
+}
+
+.watchPercent {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
+  color: #0056d2;
+}
+
+.watchTime {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate-700);
+}
+
+.watchTrack {
+  margin-block: calc(var(--spacing) * 2);
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--color-slate-200);
+}
+
+.watchFill {
+  height: 100%;
+  border-radius: inherit;
+  background-color: #0056d2;
+  transition: width 0.5s linear;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.watchHint {
+  font-size: var(--text-xs);
+  color: var(--color-slate-500);
+}
+
+.watchDone {
+  .watchPercent {
+    color: var(--color-emerald-600);
+  }
+
+  .watchFill {
+    background-color: var(--color-emerald-600);
+  }
+}
+
+.watchButton {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background-color: var(--color-slate-100);
+  color: var(--color-slate-700);
+
+  &:hover {
+    background-color: var(--color-slate-200);
+  }
 }

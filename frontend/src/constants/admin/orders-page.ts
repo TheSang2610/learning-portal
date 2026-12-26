@@ -7,7 +7,6 @@ export const ADMIN_ORDERS = {
   title: "Đơn hàng",
   intro: "Đối chiếu sao kê ngân hàng rồi xác nhận để mở khóa học cho học viên.",
   pendingBadge: (n: number) => `${n} đơn đang chờ`,
-  reportedBadge: (n: number) => `${n} đơn báo đã chuyển khoản`,
 
   filters: [
     { nhan: "Chờ thanh toán", giaTri: "pending" },
@@ -37,11 +36,18 @@ export const ADMIN_ORDERS = {
   loading: "Đang tải…",
   empty: "Không có đơn nào ở mục này.",
 
+  unmatched: {
+    title: (n: number) => `${n} khoản tiền về chưa khớp đơn nào`,
+    hint: "Tiền đã vào tài khoản nhưng khóa học chưa mở. Tìm đúng đơn của học viên ở bảng dưới rồi bấm Xác nhận.",
+    order: (code: string) => `Đơn ${code}`,
+    noContent: "(không có nội dung)",
+    retrying: "Máy chủ lỗi khi đang xử lý, chờ ngân hàng báo lại",
+  },
+
   row: {
     none: "—",
     cartCourses: (n: number, titles: string) => `${n} khóa: ${titles}`,
     confirmedBy: (name: string) => `bởi ${name}`,
-    reportedAt: (time: string) => `Đã báo CK ${time}`,
     processed: "Đã xử lý",
     cancelled: "Đã hủy",
     busy: "…",
@@ -58,6 +64,7 @@ export const ADMIN_ORDERS = {
 
   messages: {
     loadFailed: "Không đọc được danh sách đơn",
+    unmatchedFailed: "Không đọc được danh sách tiền về chưa khớp",
     confirm: (amount: string, code: string, student: string) =>
       `Xác nhận đã nhận ${amount} cho đơn ${code}?\n\n` +
       `Học viên ${student} sẽ được mở khóa học ngay.\n` +

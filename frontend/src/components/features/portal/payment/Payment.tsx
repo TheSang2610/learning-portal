@@ -31,7 +31,12 @@ function PaymentContent() {
   // --- Đơn đã hủy hoặc hết hạn ------------------------------------------
   if (order.status === "cancelled" || order.status === "expired") {
     return (
-      <PaymentClosed don={order} recreating={s.recreating} onNewCode={s.regenerateCode} />
+      <PaymentClosed
+        don={order}
+        loi={s.loi}
+        recreating={s.recreating}
+        onNewCode={s.regenerateCode}
+      />
     );
   }
 

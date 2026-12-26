@@ -138,6 +138,7 @@ const markLessonComplete = async (req, res) => {
                 lesson: lessonId,
                 status: targetStatus,
                 watchedDuration: watchedDuration || 0,
+                videoWatched: true,
                 completedAt: targetStatus === 'completed' ? new Date() : undefined
             });
         } else {
@@ -151,6 +152,7 @@ const markLessonComplete = async (req, res) => {
             
             enrollment.lessonProgress[lessonProgressIndex].watchedDuration = 
                 watchedDuration || enrollment.lessonProgress[lessonProgressIndex].watchedDuration;
+            enrollment.lessonProgress[lessonProgressIndex].videoWatched = true;
         }
 
         enrollment.lastAccessedAt = new Date();
@@ -267,7 +269,10 @@ const updateWatchTime = async (req, res) => {
             return res.status(404).json({ message: 'Chưa bắt đầu học bài này' });
         }
 
-        enrollment.lessonProgress[lessonProgressIndex].watchedDuration = watchedDuration;
+        // Chi tang: tab cu mo tu truoc gui len so nho hon thi khong duoc keo tut
+        // cho da xem. Thay video cua bai thi updateLesson dat lai ve 0.
+        const lessonProgress = enrollment.lessonProgress[lessonProgressIndex];
+        lessonProgress.watchedDuration = Math.max(lessonProgress.watchedDuration || 0, watchedDuration);
         enrollment.lastAccessedAt = new Date();
 
         const updatedEnrollment = await enrollment.save();
@@ -386,7 +391,7 @@ const enrollInCourse = async (req, res) => {
     try {
         const { courseId } = req.params;
 
-        const course = await Course.findById(courseId).select('price');
+        const course = await Course.findOne({ _id: courseId, isPublished: true }).select('price');
         if (!course) {
             return res.status(404).json({ message: 'Khóa học không tồn tại' });
         }
@@ -433,56 +438,6 @@ const enrollInCourse = async (req, res) => {
     }
 };
 
-// @desc    Hủy đăng ký khóa học
-// @route   PUT /api/enrollments/course/:courseId/drop
-const dropCourse = async (req, res) => {
-    try {
-        const { courseId } = req.params;
-
-        const enrollment = await Enrollment.findOne({
-            course: courseId,
-            student: req.user._id
-        });
-
-        if (!enrollment) {
-            return res.status(404).json({ message: 'Bạn chưa đăng ký khóa học này' });
-        }
-
-        enrollment.status = 'dropped';
-        const updatedEnrollment = await enrollment.save();
-
-        res.json(updatedEnrollment);
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
-// @desc    Lấy danh sách students đăng ký khóa học (instructor only)
-// @route   GET /api/enrollments/course/:courseId/students
-const getCourseStudents = async (req, res) => {
-    try {
-        const { courseId } = req.params;
-
-        const course = await Course.findById(courseId);
-        if (!course) {
-            return res.status(404).json({ message: 'Khóa học không tồn tại' });
-        }
-
-        if (course.instructor.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
-            return res.status(403).json({ message: 'Bạn không có quyền xem danh sách này' });
-        }
-
-        // Đọc danh sách học viên từ bảng Enrollment thay vì mảng của Course
-        const enrollments = await Enrollment.find({ course: courseId })
-            .populate('student', 'name email avatar')
-            .sort({ createdAt: -1 });
-
-        res.json(enrollments);
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
 // Helper function: Cập nhật tiến độ enrollment dựa vào trạng thái bài học
 const updateEnrollmentProgress = async (enrollment, courseId) => {
     try {
@@ -515,7 +470,5 @@ module.exports = {
     updateWatchTime,
     getProgressStats,
     completeCourse,
-    enrollInCourse, 
-    dropCourse,
-    getCourseStudents
+    enrollInCourse
 };

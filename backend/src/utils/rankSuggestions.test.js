@@ -30,7 +30,7 @@ test('khoa da hoc bi loai khoi goi y', () => {
 });
 
 test('cung danh muc duoc cong dung trong so', () => {
-    const { diem: score } = scoreDocument(course('x', { category: 'dm1' }), {
+    const { diem: score } = scoreDocument(course('x', { category: ['dm0', 'dm1'] }), {
         learningCategories: new Set(['dm1']),
     });
 
@@ -40,7 +40,7 @@ test('cung danh muc duoc cong dung trong so', () => {
 test('category dang doi tuong da populate van doc duoc', () => {
     // Controller co the truyen vao ban da populate ({_id, name}) hoac ban tho
     // (chi ObjectId). Ca hai phai ra cung ket qua.
-    const { diem: score } = scoreDocument(course('x', { category: { _id: 'dm1', name: 'Web' } }), {
+    const { diem: score } = scoreDocument(course('x', { category: [{ _id: 'dm1', name: 'Web' }] }), {
         learningCategories: new Set(['dm1']),
     });
 
@@ -63,7 +63,7 @@ test('diem pho bien bi chan tran', () => {
 });
 
 test('cau giai thich uu tien tin hieu tu hanh vi hon tin hieu tu danh muc', () => {
-    const { vi: wallet } = scoreDocument(course('x', { category: 'dm1' }), {
+    const { vi: wallet } = scoreDocument(course('x', { category: ['dm0', 'dm1'] }), {
         learningCategories: new Set(['dm1']),
         countCoLearners: new Map([['x', 3]]),
     });
@@ -83,7 +83,7 @@ test('chi danh dau cu the khi ly do la cua rieng nguoi dung', () => {
 
     assert.strictEqual(scoreDocument(course('y'), {}).cuThe, false);
 
-    const sameCategory = scoreDocument(course('z', { category: 'dm1', studentCount: 5 }), {
+    const sameCategory = scoreDocument(course('z', { category: ['dm1'], studentCount: 5 }), {
         learningCategories: new Set(['dm1']),
     });
     assert.strictEqual(sameCategory.vi, 'Cùng lĩnh vực với khóa bạn đang học');
@@ -93,7 +93,7 @@ test('chi danh dau cu the khi ly do la cua rieng nguoi dung', () => {
 test('xep dung thu tu: danh muc thang pho bien', () => {
     const items = [
         course('pho_bien', { studentCount: 500 }),
-        course('cung_dm', { category: 'dm1' }),
+        course('cung_dm', { category: ['dm0', 'dm1'] }),
     ];
 
     const outcome = rankSuggestions(items, { learningCategories: new Set(['dm1']) });

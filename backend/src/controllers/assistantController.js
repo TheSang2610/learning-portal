@@ -59,16 +59,12 @@ const KEPT_MESSAGES = 40;
 /**
  * Tra ve chuoi thong bao khi het han muc, hoac null khi con duoc hoi.
  *
- * Dem tran toan he thong TRUOC, roi moi dem theo nguoi: hai phep dem deu tang
- * bo dem len, nen neu dem theo nguoi truoc thi mot nguoi bi chan van kip cong
- * vao tran chung - thanh ra bi tru hai lan cho mot cau khong duoc tra loi.
+ * Dem theo NGUOI truoc (gio, ngay), tran toan he thong SAU CUNG. Phep dem nao
+ * cung tang bo dem len, nen ban cu dem tran chung truoc la mot nguoi da het luot
+ * van an vao tran chung moi lan bam: mot may bam lien tuc 500 lan la ca truong
+ * het tro ly trong ngay.
  */
 const getQuota = async (req) => {
-    const global = await increment('ai-toan-he', GLOBAL_QUOTA.window);
-    if (global.count > GLOBAL_QUOTA.nguong) {
-        return 'Trợ lý đã dùng hết lượt của hôm nay trên toàn hệ thống. Mai quay lại nhé.';
-    }
-
     const person = req.user?._id;
     const hourKey = person ? `ai-gio|${person}` : `ai-ip-gio|${req.ip}`;
     const dayKey = person ? `ai-ngay|${person}` : `ai-ip-ngay|${req.ip}`;
@@ -86,6 +82,11 @@ const getQuota = async (req) => {
         return person
             ? `Bạn đã dùng hết ${dailyQuota.nguong} câu hỏi của hôm nay. Mai quay lại nhé.`
             : `Bạn đã dùng hết ${dailyQuota.nguong} câu hỏi của hôm nay. Đăng nhập để được hỏi nhiều hơn.`;
+    }
+
+    const global = await increment('ai-toan-he', GLOBAL_QUOTA.window);
+    if (global.count > GLOBAL_QUOTA.nguong) {
+        return 'Trợ lý đã dùng hết lượt của hôm nay trên toàn hệ thống. Mai quay lại nhé.';
     }
 
     return null;
@@ -261,6 +262,7 @@ module.exports = {
     askAssistant,
     getHistory,
     clearHistory,
+    getQuota,
     HOURLY_QUOTA,
     DAILY_QUOTA,
     GUEST_HOURLY_QUOTA,

@@ -6,7 +6,7 @@ const jwt = require('jsonwebtoken');
 const {
     STREAM_TTL_MS, signStreamToken, verifyStreamToken, isAllowedUpstream, rewritePlaylist,
 } = require('./videoStream');
-const { viewerError } = require('../controllers/videoStreamController');
+const { viewerError, sendPlaylist } = require('../controllers/videoStreamController');
 
 const NOW = 1_800_000_000_000;
 
@@ -56,24 +56,25 @@ test('viet lai danh sach tong: link tuong doi thanh tuyet doi roi qua may chu', 
     assert.doesNotMatch(out, /^sd\//m);
 });
 
-test('bo cac muc chat luong qua nang cho Vercel, tru khi bo het', () => {
-    const master = [
-        '#EXTM3U',
-        '#EXT-X-STREAM-INF:BANDWIDTH=2500000',
-        'hd.m3u8',
-        '#EXT-X-STREAM-INF:BANDWIDTH=6000000',
-        'fhd.m3u8',
-    ].join('\n');
-    const out = rewritePlaylist(master, BASE, make, 3500000);
-    assert.match(out, /hd\.m3u8/);
-    assert.doesNotMatch(out, /fhd\.m3u8/);
-    assert.doesNotMatch(out, /BANDWIDTH=6000000/);
-
-    const onlyHeavy = ['#EXTM3U', '#EXT-X-STREAM-INF:BANDWIDTH=6000000', 'fhd.m3u8'].join('\n');
-    assert.match(rewritePlaylist(onlyHeavy, BASE, make, 3500000), /fhd\.m3u8/);
+test('gui ve trinh duyet: danh sach con qua may chu kem ve, doan video tro thang Cloudinary', () => {
+    const text = ['#EXTM3U', '#EXT-X-STREAM-INF:BANDWIDTH=6000000', 'fhd.m3u8', '#EXTINF:10.0,', 'seg-1.ts'].join('\n');
+    let body;
+    const headers = {};
+    sendPlaylist(
+        { params: { lessonId: 'bai1' }, query: { t: 've+1' } },
+        { set: (k, v) => { headers[k] = v; }, send: (x) => { body = x; } },
+        text, BASE,
+    );
+    const lines = body.split('\n');
+    const list = new URL(lines[2], 'http://trang');
+    assert.equal(list.pathname, '/api/video/bai1/p.m3u8');
+    assert.equal(list.searchParams.get('u'), new URL('fhd.m3u8', BASE).toString());
+    assert.equal(list.searchParams.get('t'), 've+1');
+    assert.equal(lines[4], new URL('seg-1.ts', BASE).toString());
+    assert.equal(headers['Cache-Control'], 'no-store');
 });
 
-test('danh sach con: doan video va URI="..." deu qua may chu', () => {
+test('danh sach con: doan video va URI="..." deu thanh link tuyet doi', () => {
     const media = [
         '#EXTM3U',
         '#EXT-X-MAP:URI="init.mp4"',

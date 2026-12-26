@@ -48,7 +48,7 @@ interface Props {
 
 // Tran cua POST /api/posts/upload-image. Anh nang hon thi thu nho o trinh
 // duyet truoc (anh chup dien thoai 8-12MB), khong bat nguoi viet tu nen anh.
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 // Cot noi dung bai rong chua toi 800px; 1600px du net tren man hinh retina.
 const MAX_IMAGE_WIDTH = 1600;
 

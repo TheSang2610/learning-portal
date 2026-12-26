@@ -1,5 +1,6 @@
 const path = require('path');
 const PDFDocument = require('pdfkit');
+const { vnDateKey } = require('./dailySeries');
 
 /**
  * Dung tep PDF cho mot chung nhan hoan thanh khoa hoc.
@@ -25,11 +26,12 @@ const VANG = '#c9962b';
 const TEXT = '#1f2937';
 const BEST = '#6b7280';
 
+// Gio VN: may chu chay UTC, hoc xong luc 0h-7h sang ma lay ngay cua may chu thi
+// chung nhan in lui mot ngay.
 const vnDate = (d) => {
-    const t = d instanceof Date ? d : new Date(d);
+    const t = new Date(d);
     if (Number.isNaN(t.getTime())) return '—';
-    const pad2 = (n) => String(n).padStart(2, '0');
-    return `${pad2(t.getDate())}/${pad2(t.getMonth() + 1)}/${t.getFullYear()}`;
+    return vnDateKey(t).split('-').reverse().join('/');
 };
 
 /**
@@ -154,4 +156,4 @@ const buildCertificatePdf = (cc, options = {}) => {
     return doc;
 };
 
-module.exports = { buildCertificatePdf };
+module.exports = { buildCertificatePdf, vnDate };

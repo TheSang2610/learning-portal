@@ -12,7 +12,6 @@ const {
 
     // Users Management
     getAllUsers,
-    getUserDetails,
     createUserAdmin,
     updateUserAdmin,
     updateUserStatus,
@@ -20,29 +19,21 @@ const {
 
     // Courses Management
     getAllCourses,
-    getCourseDetailsAdmin,
     updateCoursePublishStatus,
     deleteCourseAdmin,
 
     // Enrollments Management
     getAllEnrollments,
-    getEnrollmentDetailsAdmin,
     updateEnrollmentStatus,
 
     // Certificates Management
     getAllCertificates,
-    verifyCertificate,
-    revokeCertificate,
-
-    // Reviews Management
-    getAllReviews,
-    deleteReviewAdmin
+    revokeCertificate
 } = require('../controllers/adminController');
 
 // Middleware: Protect all routes with admin authentication
 const {
     getOrdersAdmin,
-    getOrderAdmin,
     confirmOrder,
     rejectOrder
 } = require('../controllers/adminOrderController');
@@ -62,31 +53,23 @@ router.put('/hoat-dong-moi/da-xem', markActivitySeen);
 // ============ Users Management ============
 router.get('/users', getAllUsers);
 router.post('/users', createUserAdmin);
-router.get('/users/:id', getUserDetails);
 router.put('/users/:id', updateUserAdmin);
 router.put('/users/:id/status', updateUserStatus);
 router.delete('/users/:id', deleteUserAdmin);
 
 // ============ Courses Management ============
 router.get('/courses', getAllCourses);
-router.get('/courses/:id', getCourseDetailsAdmin);
 router.put('/courses/:id/publish', updateCoursePublishStatus);
 router.delete('/courses/:id', deleteCourseAdmin);
 
 // ============ Enrollments Management ============
 router.get('/enrollments', getAllEnrollments);
-router.get('/enrollments/:id', getEnrollmentDetailsAdmin);
 router.put('/enrollments/:id/status', updateEnrollmentStatus);
 router.post('/enrollments/tang-khoa', giftCourseToStudent);
 
 // ============ Certificates Management ============
 router.get('/certificates', getAllCertificates);
-router.get('/certificates/:verificationCode/verify', verifyCertificate);
 router.put('/certificates/:id/revoke', revokeCertificate);
-
-// ============ Reviews Management ============
-router.get('/reviews', getAllReviews);
-router.delete('/reviews/:id', deleteReviewAdmin);
 
 // ---------------------------------------------------------------------------
 // Don hang
@@ -95,7 +78,6 @@ router.delete('/reviews/:id', deleteReviewAdmin);
 // dung vay: ma don la dang "DHxxxx", khong phai ObjectId.
 // ---------------------------------------------------------------------------
 router.get('/orders', getOrdersAdmin);
-router.get('/orders/:code', getOrderAdmin);
 router.put('/orders/:code/confirm', confirmOrder);
 router.put('/orders/:code/reject', rejectOrder);
 

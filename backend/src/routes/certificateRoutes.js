@@ -12,10 +12,7 @@ const {
     downloadCertificatePdf,
     verifyCertificate,
     updateCertificate,
-    getUserPublicCertificates,
-    getMyAchievements,
-    getUserPublicAchievements,
-    getLeaderboard
+    getUserPublicCertificates
 } = require('../controllers/certificateController');
 
 const { protect, optionalUser } = require('../middlewares/authMiddleware');
@@ -23,18 +20,12 @@ const { protect, optionalUser } = require('../middlewares/authMiddleware');
 // 🔥 ĐỘT TIÊN: Routes không có params hoặc params cụ thể
 router.post('/', protect, createCertificate);
 
-router.get('/achievements/leaderboard', getLeaderboard);
-
 router.get('/my-certificates', protect, getMyCertificates);
-
-router.get('/achievements/my-achievements', protect, getMyAchievements);
 
 // 🔥 CUỐI CÙNG: Routes có params :id hoặc :code
 router.get('/verify/:code', verifyCertificate);
 
 router.get('/user/:userId', getUserPublicCertificates);
-
-router.get('/achievements/user/:userId', getUserPublicAchievements);
 
 // optionalUser chu khong phai protect: chung nhan de cong khai thi nguoi
 // tuyen dung khong co tai khoan van mo xem duoc. Chung nhan rieng tu van bi

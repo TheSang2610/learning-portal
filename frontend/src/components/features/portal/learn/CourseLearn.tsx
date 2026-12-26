@@ -57,6 +57,9 @@ function CourseLearnContent() {
                 videoRef={s.videoRef}
                 iframeRef={s.iframeRef}
                 seekNotice={s.seekNotice}
+                done={s.canSeek}
+                watchProgress={s.watchProgress}
+                onTogglePlay={s.togglePlay}
                 embedVideo={s.embedVideo}
                 videoError={s.videoError}
                 onLoadedMetadata={s.handleLoadedMetadata}

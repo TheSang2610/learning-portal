@@ -96,7 +96,10 @@ const verifyCode = async (req, res) => {
  * Dat cho MOT luot dung, nguyen tu.
  *
  * Goi ham nay NGAY TRUOC khi tru tien / tao don, va chi khi da chac chan se
- * thuc hien. Tra ve { ok, soTienGiam, voucherId } hoac { ok: false, cau }.
+ * thuc hien. Tra ve { ok, soTienGiam, ma } hoac { ok: false, cau }.
+ *
+ * `donHang` la _id cua don SAP tao: thieu no thi refundVoucherUsage khong tim ra
+ * luot nay de tra lai khi don huy.
  *
  * VI SAO PHAI LAM HAI BUOC RIENG:
  *
@@ -111,7 +114,7 @@ const verifyCode = async (req, res) => {
  *   Buoc 2 hong thi PHAI hoan lai buoc 1, neu khong thi ma bi tru mot luot ma
  *   khong ai duoc giam - va so luot cu hao dan moi lan co nguoi thu lai.
  */
-const reserveUsage = async ({ rawCode, courseId, nguoiDung: user, donHang: order = null }) => {
+const reserveUsage = async ({ rawCode, courseId, nguoiDung: user, donHang: order }) => {
     const check = await checkVoucherForCourse(rawCode, courseId, user);
     if (!check.ok) return { ok: false, cau: check.cau };
 
@@ -140,10 +143,9 @@ const reserveUsage = async ({ rawCode, courseId, nguoiDung: user, donHang: order
         donHang: order,
         motLan: check.motLan,
     };
-    let usage;
     try {
         try {
-            usage = await VoucherUsage.create(usageDoc);
+            await VoucherUsage.create(usageDoc);
         } catch (error) {
             // Ma "khong gioi han" ma van trung khoa = index cu ma_1_user_1 (duy
             // nhat vo dieu kien) con tren CSDL. Ban backend cu chay chung CSDL
@@ -151,7 +153,7 @@ const reserveUsage = async ({ rawCode, courseId, nguoiDung: user, donHang: order
             // ghi lai mot lan thay vi bao sai "Ban da dung ma nay roi".
             if (error.code !== 11000 || check.motLan) throw error;
             await VoucherUsage.collection.dropIndex('ma_1_user_1').catch(() => {});
-            usage = await VoucherUsage.create(usageDoc);
+            await VoucherUsage.create(usageDoc);
         }
     } catch (error) {
         // Tra lai luot vua tang. Khong tra thi so luot hao dan moi lan co nguoi
@@ -167,7 +169,7 @@ const reserveUsage = async ({ rawCode, courseId, nguoiDung: user, donHang: order
         return { ok: false, cau: 'Không áp dụng được mã giảm giá, bạn thử lại sau.' };
     }
 
-    return { ok: true, soTienGiam: check.soTienGiam, voucherId: check._id, ma: check.ma, usageId: usage._id };
+    return { ok: true, soTienGiam: check.soTienGiam, ma: check.ma };
 };
 
 /**

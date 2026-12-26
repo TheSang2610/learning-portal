@@ -8,7 +8,6 @@ const { uploadLessonFiles } = require('../utils/uploadCloud');
 const { 
     addLesson, 
     getLessonById, 
-    getLessonBySlug, 
     updateLesson,
     deleteLesson,
     getVideoSignature
@@ -16,8 +15,6 @@ const {
 
 const { protect, instructor } = require('../middlewares/authMiddleware');
 
-
-router.get('/course/:courseSlug/lesson/:lessonSlug', protect, getLessonBySlug);
 
 // Tuyến đường cho ID cụ thể
 router.route('/:id')

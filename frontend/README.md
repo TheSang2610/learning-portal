@@ -3,8 +3,8 @@
 Giao diện nền tảng học trực tuyến: học viên mua và học khoá học, giảng viên soạn
 bài, quản trị duyệt nội dung và xác nhận thanh toán.
 
-**Xem thử:** https://learning-portal-s.vercel.app
-**API:** https://learning-portal-backend-ten.vercel.app
+**Xem thử:** https://learning-portal-sang.vercel.app
+**API:** https://learning-portal-sang-api.vercel.app
 
 Backend nằm ở [`../backend`](../backend/README.md) trong cùng kho mã nguồn này.
 
@@ -59,8 +59,9 @@ npm run dev          # máy chủ phát triển
 npm run build        # bản production
 npm run typecheck    # tsc --noEmit
 npm run lint         # ESLint
+npm test             # node --test
 npm run format       # Prettier ghi đè
-npm run verify       # format:check + lint + typecheck + build
+npm run verify       # format:check + lint + typecheck + test + build
 ```
 
 `npm run verify` là cổng kiểm cuối trước khi đẩy. Nó chạy cả `build`, nên chậm
@@ -86,13 +87,13 @@ learning-portal-frontend/
 │   ├── styles/                   # base.css, tokens.css, _breakpoints.scss
 │   ├── api/auth/google/          # Route handler đăng nhập Google
 │   │
-│   ├── admin/                    # "/admin/*"  — 32 trang
+│   ├── admin/                    # "/admin/*"  — 33 trang
 │   │   ├── layout.tsx            #   AdminShell (sidebar + breadcrumb)
 │   │   ├── dashboard/page.tsx    #   "/admin/dashboard"
 │   │   ├── courses/page.tsx      #   "/admin/courses"
 │   │   └── ...
 │   │
-│   ├── instructor/               # "/instructor/*" — 10 trang
+│   ├── instructor/               # "/instructor/*" — 11 trang
 │   │   ├── layout.tsx            #   InstructorShell
 │   │   ├── page.tsx              #   chuyển hướng sang /instructor/courses
 │   │   └── courses/page.tsx ...
@@ -103,7 +104,7 @@ learning-portal-frontend/
 │       ├── help/page.tsx         #   "/help"
 │       ├── course/page.tsx       #   "/course?slug=..."
 │       ├── user/profile/page.tsx #   "/user/profile"
-│       └── ...                   #   30 trang
+│       └── ...                   #   31 trang
 │
 ├── public/                       # Ảnh tĩnh (ảnh chụp màn hình trang chủ, logo)
 │
@@ -112,7 +113,7 @@ learning-portal-frontend/
     │   ├── ui/                   # Mảnh giao diện nhỏ, không biết gì về nghiệp vụ:
     │   │                         #   Avatar, SafeImage, CopyButton, Pager, RichText
     │   ├── common/               # Khối dùng chung nhiều trang: SectionHeading,
-    │   │                         #   CourseCard, FaqSection, FeedCard, CoinBalance,
+    │   │                         #   CourseCard, FaqSection, FeedCard,
     │   │                         #   RichTextEditor, UserBootstrap...
     │   ├── layout/               # Header, Footer, TopNav + headers/ (header theo khu)
     │   └── features/             # Mỗi trang một thư mục, chia theo khu:
@@ -131,7 +132,7 @@ learning-portal-frontend/
     │
     ├── hooks/                    # Hook dùng chung: userStore, cart, savedStore,
     │                             #   useFaqManager, useQuizQuestions, useCourseLessons
-    ├── services/                 # 31 tệp gọi API, mỗi tệp một miền dữ liệu
+    ├── services/                 # 30 tệp gọi API, mỗi tệp một miền dữ liệu
     ├── lib/                      # Hàm thuần, không phụ thuộc React:
     │                             #   format, date, time, slug, post-html, document/...
     └── types/                    # Type dùng chung: home, help, legal, gpa, cart...
@@ -259,10 +260,10 @@ header thủ công. Trộn chung với hàm gọi phía client là nguồn lỗi
 
 ## Triển khai
 
-Đang chạy trên Vercel, project `learning-portal-s`.
+Đang chạy trên Vercel, project `learning-portal-sang`.
 
-Tính tới 07/09/2026, **Git integration chưa được nối** vào repo này, nên đẩy
-`main` sẽ _không_ tự deploy. Cập nhật bằng tay:
+**Git integration chưa được nối** vào repo này, nên đẩy `main` sẽ _không_ tự
+deploy. Cập nhật bằng tay, **backend trước** vì giao diện mới gọi đường API mới:
 
 ```bash
 npx vercel --prod

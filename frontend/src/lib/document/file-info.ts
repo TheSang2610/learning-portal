@@ -5,7 +5,7 @@ import type { DocumentFile, DocumentSubject } from "@/src/services/document";
 // ben backend (models/Document.js). Tai lieu cu co the con nhieu file.
 export const MAX_FILES = 1;
 export const MAX_SUBJECTS = 5;
-export const MAX_MB = 20;
+export const MAX_MB = 4;
 export const ALLOWED_EXTENSIONS = ["pdf", "doc", "docx"];
 
 export function setPageSize(bytes: number): string {

@@ -1,10 +1,10 @@
 # Learning Portal — Backend
 
 REST API cho nền tảng học trực tuyến: khoá học, bài học, ghi danh, bài kiểm tra,
-chứng chỉ, ví coin và thanh toán chuyển khoản.
+chứng chỉ, tài liệu chia sẻ và thanh toán chuyển khoản.
 
-**API đang chạy:** https://learning-portal-backend-ten.vercel.app
-**Giao diện:** https://learning-portal-s.vercel.app
+**API đang chạy:** https://learning-portal-sang-api.vercel.app
+**Giao diện:** https://learning-portal-sang.vercel.app
 
 Frontend nằm ở [`../frontend`](../frontend/README.md) trong cùng kho mã nguồn này.
 
@@ -19,7 +19,7 @@ Frontend nằm ở [`../frontend`](../frontend/README.md) trong cùng kho mã ng
 | Ảnh | Cloudinary |
 | Đăng nhập | JWT trong cookie `httpOnly` + Google OAuth 2.0 |
 | Mail | Nodemailer qua Gmail app password |
-| Kiểm thử | `node:test` — **148 test**, chạy trên CI mỗi lần đẩy |
+| Kiểm thử | `node:test`, chạy trên CI mỗi lần đẩy |
 
 Cần **Node >= 20**.
 
@@ -40,7 +40,7 @@ npm run dev               # → http://localhost:5000
 
 | Biến | Bắt buộc | Ý nghĩa |
 |---|---|---|
-| `MONGO_URI` | có | Chuỗi kết nối MongoDB |
+| `MONGO_URI` | có | Chuỗi kết nối MongoDB, phải là replica set (Atlas có sẵn) vì mở khoá đơn hàng dùng transaction |
 | `JWT_SECRET` | có | Khoá ký token phiên |
 | `FRONTEND_ORIGINS` | có | Các origin được phép gọi CORS, ngăn cách bằng dấu phẩy |
 | `CLOUDINARY_URL` | có | Dạng gộp `cloudinary://key:secret@cloud` |
@@ -71,11 +71,11 @@ npm test                  # node --test "src/**/*.test.js"
 npm run test:filter -- <tên>
 ```
 
-**148 test trong 15 tệp.** Tệp test đặt ngay cạnh tệp được kiểm, tên `*.test.js`.
+Tệp test đặt ngay cạnh tệp được kiểm, tên `*.test.js`.
 
-Test là **hàm thuần**: không mở kết nối cơ sở dữ liệu, không gọi Cloudinary. CI
-không có secret nào, và `MONGO_URI` trỏ tới cụm dữ liệu thật đang chạy — test
-chạm vào đó là hỏng dữ liệu thật.
+Test **không mở kết nối cơ sở dữ liệu, không gọi Cloudinary**. CI không có secret
+nào, và `MONGO_URI` trỏ tới cụm dữ liệu thật đang chạy — test chạm vào đó là hỏng
+dữ liệu thật.
 
 CI còn chạy `node --check` trên mọi tệp `.js`. Dự án chưa có linter, nên đó là
 lưới an toàn duy nhất bắt lỗi cú pháp ở những tệp không test nào chạm tới.
@@ -90,8 +90,9 @@ src/
   config/             kết nối CSDL, Cloudinary, mail
   controllers/        logic nghiệp vụ
   middlewares/        xác thực, CSRF, giới hạn tần suất, kiểm tra id
-  models/             17 lược đồ Mongoose
-  routes/             16 tệp khai báo đường dẫn, ~135 endpoint
+  docs/               đặc tả OpenAPI, trả ở /api/docs.json
+  models/             36 lược đồ Mongoose
+  routes/             25 tệp khai báo đường dẫn, 197 endpoint
   utils/              công cụ dùng chung + tệp *.test.js
 ```
 
@@ -107,8 +108,8 @@ src/
 | `instructor` | **giảng viên và quản trị** |
 | `admin` | chỉ quản trị |
 
-Riêng quyền xuất bản khoá học được kiểm **trong controller**
-(`courseController.publishCourse`) chứ không ở tầng route — đừng cho rằng cứ nhìn
+Một vài đường được kiểm **trong controller** chứ không ở tầng route, ví dụ xoá tài
+liệu và xoá bài viết: chỉ chủ bài hoặc quản trị xoá được. Đừng cho rằng cứ nhìn
 route thấy thiếu middleware là chỗ đó không được bảo vệ.
 
 ---
@@ -116,7 +117,7 @@ route thấy thiếu middleware là chỗ đó không được bảo vệ.
 ## Vài quyết định kỹ thuật đáng chú ý
 
 **Nội dung có phí đi qua đúng một cửa.**
-`utils/contentAccess.js` xuất ra `duocXemNoiDung(course, user)`. Mọi đường trả về
+`utils/contentAccess.js` xuất ra `canViewContent(course, user)`. Mọi đường trả về
 nội dung bài học **bắt buộc** gọi hàm này.
 
 Lý do ghi ngay đầu tệp: trước đây cổng 402 chỉ đặt ở đường ghi danh, còn đường
@@ -124,43 +125,43 @@ Lý do ghi ngay đầu tệp: trước đây cổng 402 chỉ đặt ở đườ
 `GET /api/lessons/:id` là lấy được `videoUrl` của khoá có phí. Thêm đường đọc nội
 dung mới mà quên gọi hàm này là mở lại đúng lỗ hổng đó.
 
-**Trừ tiền bằng một lệnh ghi duy nhất.**
+**Tiền về và khoá học mở trong cùng một giao dịch.**
 
 ```js
-findOneAndUpdate(
-  { _id, soDuCoin: { $gte: soTien } },
-  { $inc: { soDuCoin: -soTien } }
-)
+await mongoose.connection.transaction(async () => {
+  order = await Order.findOneAndUpdate(
+    { _id: orderId, status: { $in: ['pending', 'expired'] } },
+    { $set: { status: 'paid' } },
+  );
+  if (!order) return;                 // bên khác vừa xử lý xong
+  // ... ghi danh từng khoá trong đơn
+});
 ```
 
-Điều kiện đủ tiền nằm **bên trong** lệnh ghi, không phải một lệnh đọc riêng trước
-đó. Hai yêu cầu chạy song song không thể cùng thấy "đủ tiền" rồi cùng trừ. Tách
-thành đọc-rồi-ghi là mở đường cho tiêu âm số dư.
+`unlockOrder` trong `controllers/adminOrderController.js` là cửa duy nhất mở khoá
+đơn hàng, cho cả webhook ngân hàng lẫn quản trị bấm tay. Điều kiện trạng thái nằm
+**bên trong** lệnh ghi, nên hai bên chạy cùng lúc thì chỉ một bên thắng. Lỗi giữa
+chừng thì cả đơn trở về như cũ, ngân hàng gửi lại là làm lại từ đầu.
 
-Xác nhận đơn hàng dùng đúng khuôn đó: `findOneAndUpdate({ code, status: 'pending' })`
-trả về `null` nếu một quản trị viên khác vừa xác nhận xong.
-
-**Chặn dò mật khẩu bằng hai khoá đếm.**
-`middlewares/loginRateLimit.js` đếm theo `ip|email` *và* theo `ip` riêng. Chỉ đếm
-theo `ip|email` thì kẻ tấn công đổi email là bộ đếm về 0 — thử một mật khẩu phổ
-biến trên hàng nghìn tài khoản vẫn lọt.
+**Chặn dò mật khẩu: đếm trước, so mật khẩu sau.**
+`middlewares/loginRateLimit.js` đếm theo ba khoá: `ip|email`, riêng `ip`, riêng
+`email`. Chỉ đếm theo `ip|email` thì kẻ tấn công đổi email hoặc đổi IP là bộ đếm
+về 0. Bộ đếm được cộng **trước** khi so mật khẩu: cộng sau thì gửi 60 lần cùng một
+lúc là cả 60 đều được thử.
 
 **Cookie phiên chỉ đặt ở một nơi.**
 `utils/cookieToken.js` là chỗ duy nhất đặt cookie, đã xử lý sẵn `httpOnly`,
-`sameSite: 'none'` + `secure` khi chạy production và `'lax'` khi phát triển.
-Đừng đặt cookie ở chỗ khác.
-
-**Quy đổi tiền làm tròn lên.**
-`Math.ceil(price / 1000)` — làm tròn **lên** để hệ thống không bao giờ thu thiếu.
+`secure` khi chạy production và `sameSite: 'lax'`. Chỉ đặt `COOKIE_SAMESITE=none`
+khi trình duyệt phải gọi thẳng địa chỉ của backend. Đừng đặt cookie ở chỗ khác.
 
 ---
 
 ## Triển khai
 
-Chạy trên Vercel dưới dạng hàm serverless, project `learning-portal-s-api`.
+Chạy trên Vercel dưới dạng hàm serverless, project `learning-portal-sang-api`.
 
-Tính tới 07/09/2026, **Git integration chưa được nối** vào repo này, nên đẩy
-`main` sẽ *không* tự deploy. Cập nhật bằng tay:
+**Git integration chưa được nối** vào repo này, nên đẩy `main` sẽ *không* tự
+deploy. Cập nhật bằng tay:
 
 ```bash
 npx vercel --prod

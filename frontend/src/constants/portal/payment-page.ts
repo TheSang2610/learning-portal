@@ -43,8 +43,6 @@ export const PAYMENT = {
   },
 
   clock: {
-    reportedExpired:
-      "Bạn đã báo chuyển khoản. Mã quá hạn không sao — ban quản trị vẫn đối chiếu và mở khoá khi tiền về.",
     expiredStrong: "Mã này đã hết hạn — đừng chuyển khoản theo mã này nữa.",
     expiredRest: " Hãy lấy mã mới bên dưới.",
     holding: "Giữ đơn cho bạn trong ",

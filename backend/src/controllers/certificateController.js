@@ -4,7 +4,6 @@ const Enrollment = require('../models/Enrollment');
 const Course = require('../models/Course');
 const User = require('../models/User');
 const crypto = require('crypto');
-const { phanTrang: paginate } = require('../utils/queryParams');
 const { buildCertificatePdf } = require('../utils/certificatePdf');
 const { sendNotification } = require('./notificationController');
 
@@ -283,97 +282,6 @@ const getUserPublicCertificates = async (req, res) => {
     }
 };
 
-// @desc    Lấy danh sách thành tích của bản thân học viên
-// @route   GET /api/achievements/my-achievements
-const getMyAchievements = async (req, res) => {
-    try {
-        const achievements = await Achievement.find({ student: req.user._id })
-            .populate('relatedCourse', 'title')
-            .sort({ unlockedAt: -1 });
-
-        const totalPoints = achievements.reduce((sum, a) => sum + a.points, 0);
-
-        res.json({
-            totalAchievements: achievements.length,
-            totalPoints,
-            achievements
-        });
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
-// @desc    Lấy thành tích công khai của user khác để hiển thị Profile
-// @route   GET /api/achievements/user/:userId
-const getUserPublicAchievements = async (req, res) => {
-    try {
-        const { userId } = req.params;
-
-        const achievements = await Achievement.find({
-            student: userId,
-            isPublic: true
-        })
-            .populate('relatedCourse', 'title')
-            .sort({ unlockedAt: -1 });
-
-        const totalPoints = achievements.reduce((sum, a) => sum + a.points, 0);
-
-        res.json({
-            totalAchievements: achievements.length,
-            totalPoints,
-            achievements
-        });
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
-// @desc    Bảng xếp hạng học viên dựa theo tổng điểm tích lũy thành tích
-// @route   GET /api/achievements/leaderboard
-const getLeaderboard = async (req, res) => {
-    try {
-        // $limit cua Mongo tu choi so <= 0 -> ?limit=-1 tung lam duong nay tra 500.
-        const { soDong: limit } = paginate(req.query, { defaults: 10, toiDa: 50 });
-
-        const leaderboard = await Achievement.aggregate([
-            {
-                $group: {
-                    _id: '$student',
-                    totalPoints: { $sum: '$points' },
-                    achievements: { $sum: 1 }
-                }
-            },
-            { $sort: { totalPoints: -1 } },
-            { $limit: limit },
-            {
-                $lookup: {
-                    from: 'users', // Đảm bảo tên collection trong DB của bạn là 'users' viết thường số nhiều
-                    localField: '_id',
-                    foreignField: '_id',
-                    as: 'student'
-                }
-            },
-            { $unwind: '$student' },
-            {
-                $project: {
-                    _id: 0,
-                    student: {
-                        _id: '$student._id',
-                        name: '$student.name',
-                        avatar: '$student.avatar'
-                    },
-                    totalPoints: 1,
-                    achievements: 1
-                }
-            }
-        ]);
-
-        res.json(leaderboard);
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
 // Helper kết nối tự động ghi nhận Thành tích hệ thống
 const createAchievement = async (studentId, type, metadata = {}) => {
     try {
@@ -445,8 +353,5 @@ module.exports = {
     verifyCertificate,
     updateCertificate,
     getUserPublicCertificates,
-    getMyAchievements,
-    getUserPublicAchievements,
-    getLeaderboard,
     createAchievement
 };
