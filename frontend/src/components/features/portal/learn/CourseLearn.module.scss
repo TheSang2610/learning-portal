@@ -1254,6 +1254,26 @@
   }
 }
 
+/* Dien thoai chinh tieng bang nut cua may (iOS con khong cho trang chinh), man hinh
+   lai hep, nen chi hien tu 640px. */
+.watchVolume {
+  display: none;
+  flex-shrink: 0;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  color: var(--color-slate-700);
+
+  @media (min-width: 40rem) {
+    display: flex;
+  }
+
+  input {
+    width: 96px;
+    accent-color: #0056d2;
+    cursor: pointer;
+  }
+}
+
 .watchButton {
   display: grid;
   flex-shrink: 0;

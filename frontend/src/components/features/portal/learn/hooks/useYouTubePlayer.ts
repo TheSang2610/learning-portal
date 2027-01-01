@@ -16,6 +16,9 @@ export interface PlayerControl {
   setRate: (r: number) => void;
   playing: () => boolean;
   toggle: () => void;
+  /** 0-100. Dang tat tieng thi tinh la 0. */
+  volume: () => number;
+  setVolume: (level: number) => void;
 }
 
 export const videoControl = (v: HTMLVideoElement): PlayerControl => ({
@@ -35,6 +38,11 @@ export const videoControl = (v: HTMLVideoElement): PlayerControl => ({
   },
   playing: () => !v.paused,
   toggle: () => void (v.paused ? v.play() : v.pause()),
+  volume: () => (v.muted ? 0 : v.volume * 100),
+  setVolume: (level) => {
+    v.muted = level === 0;
+    v.volume = level / 100;
+  },
 });
 
 // Chi khai bao phan API YouTube ma trang nay dung toi.
@@ -48,7 +56,24 @@ interface YTPlayer {
   cueVideoById: (opts: { videoId: string; startSeconds: number }) => void;
   playVideo: () => void;
   pauseVideo: () => void;
+  getVolume: () => number;
+  setVolume: (level: number) => void;
+  isMuted: () => boolean;
+  unMute: () => void;
 }
+
+// Tach khoi hook de kiem thu duoc ma khong can trinh duyet.
+export const youTubeVolume = (
+  p: Pick<YTPlayer, "getVolume" | "setVolume" | "isMuted" | "unMute">,
+): Pick<PlayerControl, "volume" | "setVolume"> => ({
+  volume: () => (p.isMuted() ? 0 : p.getVolume()),
+  setVolume: (level) => {
+    // Dang tat tieng thi rieng setVolume khong lam keu lai.
+    if (level > 0) p.unMute();
+    p.setVolume(level);
+  },
+});
+
 interface YTNamespace {
   Player: new (
     el: HTMLIFrameElement,
@@ -132,6 +157,7 @@ export function useYouTubePlayer(
               playing: () => p.getPlayerState() === YT_PLAYING,
               toggle: () =>
                 p.getPlayerState() === YT_PLAYING ? p.pauseVideo() : p.playVideo(),
+              ...youTubeVolume(p),
             });
           },
           onStateChange: (e) => {

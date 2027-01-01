@@ -23,6 +23,8 @@ interface LessonPlayerProps {
   /** null: khong doc duoc tien do (Vimeo, bai khong video). */
   watchProgress?: WatchProgressData | null;
   onTogglePlay?: () => void;
+  volume?: number;
+  onVolume?: (level: number) => void;
   embedVideo: string | null;
   videoError: string;
   onLoadedMetadata: () => void;
@@ -44,6 +46,8 @@ export default function LessonPlayer({
   done = true,
   watchProgress,
   onTogglePlay,
+  volume,
+  onVolume,
   embedVideo,
   videoError,
   onLoadedMetadata,
@@ -150,9 +154,11 @@ export default function LessonPlayer({
         <WatchProgress
           data={watchProgress}
           done={done}
-          // the <video> van con nut phat / toan man hinh rieng; YouTube bo
-          // controls thi mat ca hai nen phai tu dat.
+          // the <video> van con nut phat / am luong / toan man hinh rieng; YouTube
+          // bo controls thi mat ca ba nen phai tu dat.
           onTogglePlay={embedVideo && !done ? onTogglePlay : undefined}
+          volume={volume}
+          onVolume={embedVideo && !done ? onVolume : undefined}
           onFullscreen={
             embedVideo && !done
               ? () => boxRef.current?.requestFullscreen?.().catch(() => {})

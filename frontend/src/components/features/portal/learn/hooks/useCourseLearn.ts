@@ -76,6 +76,10 @@ export function useCourseLearn() {
     playing: false,
   });
   const [seekNotice, setSeekNotice] = useState("");
+  const [volume, setVolume] = useState(100);
+  // Muc am luong cua trinh phat vua dung. YouTube khong nho muc dat bang API nen
+  // khong giu lai thi cu doi bai la tieng lai bat len 100.
+  const lastVolume = useRef<number | null>(null);
 
   const [course, setCourse] = useState<Course | null>(null);
   const [enrollment, setEnrollment] = useState<EnrollmentByCourseResponse | null>(null);
@@ -293,6 +297,7 @@ export function useCourseLearn() {
     const id = setInterval(() => {
       const p = playerRef.current;
       if (!p) return;
+      lastVolume.current = p.volume();
       const t = p.time();
       const now = Date.now();
       // Tab chay nen bi trinh duyet gian nhip hoi, nen so voi thoi gian THAT da
@@ -357,6 +362,8 @@ export function useCourseLearn() {
     lastTime.current = pos;
     settleUntil.current = pos ? Date.now() + LEARN.guard.settleMs : 0;
     playerRef.current = p;
+    if (lastVolume.current !== null) p.setVolume(lastVolume.current);
+    setVolume(lastVolume.current ?? p.volume());
     // Truoc cue(): sau do YouTube tam bao do dai la 0.
     trackWatched(id, p);
     if (pos) p.cue(pos);
@@ -476,6 +483,13 @@ export function useCourseLearn() {
 
   const togglePlay = () => playerRef.current?.toggle();
 
+  const changeVolume = (level: number) => {
+    setVolume(level);
+    // Keo truoc khi trinh phat san sang: attachPlayer se dat lai muc nay.
+    lastVolume.current = level;
+    playerRef.current?.setVolume(level);
+  };
+
   // Vimeo khong doc duoc vi tri nen khong co thanh tien do.
   const watchProgress =
     activeLesson?.videoUrl && (!embedVideo || isYouTubeEmbed(embedVideo))
@@ -507,6 +521,8 @@ export function useCourseLearn() {
     canSeek,
     watchProgress,
     togglePlay,
+    volume,
+    changeVolume,
     course,
     enrollment,
     progress,

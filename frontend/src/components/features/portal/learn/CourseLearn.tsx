@@ -60,6 +60,8 @@ function CourseLearnContent() {
                 done={s.canSeek}
                 watchProgress={s.watchProgress}
                 onTogglePlay={s.togglePlay}
+                volume={s.volume}
+                onVolume={s.changeVolume}
                 embedVideo={s.embedVideo}
                 videoError={s.videoError}
                 onLoadedMetadata={s.handleLoadedMetadata}

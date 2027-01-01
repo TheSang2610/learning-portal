@@ -1,4 +1,4 @@
-import { Maximize, Pause, Play } from "lucide-react";
+import { Maximize, Pause, Play, Volume2, VolumeX } from "lucide-react";
 
 import { LEARN } from "@/src/constants/portal/learn-page";
 
@@ -18,6 +18,8 @@ interface WatchProgressProps {
   data: WatchProgressData;
   done: boolean;
   onTogglePlay?: () => void;
+  volume?: number;
+  onVolume?: (level: number) => void;
   onFullscreen?: () => void;
 }
 
@@ -26,9 +28,12 @@ export default function WatchProgress({
   data,
   done,
   onTogglePlay,
+  volume = 100,
+  onVolume,
   onFullscreen,
 }: WatchProgressProps) {
   const playLabel = data.playing ? W.pause : W.play;
+  const VolumeIcon = volume > 0 ? Volume2 : VolumeX;
 
   return (
     <div className={`${styles.watch} ${done ? styles.watchDone : ""}`}>
@@ -64,6 +69,19 @@ export default function WatchProgress({
         </div>
         <p className={styles.watchHint}>{done ? W.doneHint : W.hint}</p>
       </div>
+      {onVolume && (
+        <label className={styles.watchVolume} title={W.volume}>
+          <VolumeIcon size={18} />
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={volume}
+            onChange={(e) => onVolume(Number(e.target.value))}
+            aria-label={W.volume}
+          />
+        </label>
+      )}
       {onFullscreen && (
         <button
           type="button"

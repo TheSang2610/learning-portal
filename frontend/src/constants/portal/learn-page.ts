@@ -58,6 +58,7 @@ export const LEARN = {
     doneHint: "Đã xem hết - bạn có thể tua để xem lại.",
     play: "Phát",
     pause: "Tạm dừng",
+    volume: "Âm lượng",
     fullscreen: "Toàn màn hình",
   },
 
