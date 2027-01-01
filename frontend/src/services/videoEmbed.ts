@@ -24,8 +24,9 @@ function embedYouTube(code: string): string {
   // het bai - tuc la bai hoc bi danh dau xong roi may chay tiep noi dung khac.
   // enablejsapi: trang hoc can doc giay dang xem va su kien het video de chan
   // tua + tinh xong bai. disablekb: tat phim tat tua cua YouTube; rel=0: het
-  // bai khong goi y video cua kenh khac.
-  return `https://www.youtube.com/embed/${code}?enablejsapi=1&disablekb=1&rel=0`;
+  // bai khong goi y video cua kenh khac. hl=vi: thieu no thi may dung tieng Anh
+  // thay ten video va phu de bi tu dich sang tieng Anh.
+  return `https://www.youtube.com/embed/${code}?enablejsapi=1&disablekb=1&rel=0&hl=vi`;
 }
 
 export function getEmbedUrl(url: string): string | null {
