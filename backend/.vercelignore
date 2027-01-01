@@ -1,0 +1,4 @@
+# Vercel CLI KHONG doc .gitignore. Thieu file nay thi chay `vercel --prod` trong backend/
+# la tai ca .env (khoa bi mat) len Vercel - da xay ra ngay 26/12/2026.
+.env*
+*.log
